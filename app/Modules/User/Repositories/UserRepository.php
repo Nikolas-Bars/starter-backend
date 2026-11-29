@@ -44,7 +44,8 @@ final class UserRepository extends BaseRepository
      */
     public function paginateExcept(int $exceptId, ?string $search, int $perPage, bool $matchEmail = false): LengthAwarePaginator
     {
-        $query = $this->query()->whereKeyNot($exceptId);
+        // invitedBy — для администратора (AdminUserResource), остальным не показывается
+        $query = $this->query()->with('invitedBy')->whereKeyNot($exceptId);
         $query->getQuery()->whereNull('guest_of_id');
 
         if ($search !== null) {
@@ -69,11 +70,12 @@ final class UserRepository extends BaseRepository
     {
         // Пароль хэшируется cast'ом `hashed` модели — сюда приходит открытым текстом
         return $this->create([
-            'name'     => $dto->name,
-            'username' => $dto->username,
-            'locale'   => $dto->locale,
-            'email'    => $dto->email,
-            'password' => $dto->password,
+            'name'          => $dto->name,
+            'username'      => $dto->username,
+            'locale'        => $dto->locale,
+            'email'         => $dto->email,
+            'password'      => $dto->password,
+            'invited_by_id' => $dto->invited_by_id,
         ]);
     }
 
@@ -116,11 +118,25 @@ final class UserRepository extends BaseRepository
     }
 
     /**
-     * Выход на всех устройствах; push-устройства уходят каскадом вместе с токенами
+     * Выход на всех устройствах (кроме $exceptTokenId); push-устройства уходят каскадом вместе с токенами
      */
-    public function deleteTokens(User $user): void
+    public function deleteTokens(User $user, ?int $exceptTokenId = null): void
     {
-        $user->tokens()->getQuery()->delete();
+        $query = $user->tokens()->getQuery();
+
+        if ($exceptTokenId !== null) {
+            $query->whereKeyNot($exceptTokenId);
+        }
+
+        $query->delete();
+    }
+
+    /**
+     * @param string $password Открытым текстом — хэширует cast `hashed`
+     */
+    public function updatePassword(User $user, string $password): void
+    {
+        $user->forceFill(['password' => $password])->save();
     }
 
     /**
@@ -130,7 +146,7 @@ final class UserRepository extends BaseRepository
      */
     public function paginateForAdmin(?string $search, int $perPage): LengthAwarePaginator
     {
-        $query = $this->query();
+        $query = $this->query()->with('invitedBy');
         $query->getQuery()->whereNull('guest_of_id');
 
         if ($search !== null) {
@@ -153,7 +169,7 @@ final class UserRepository extends BaseRepository
      */
     public function listBanned(): Collection
     {
-        $query = $this->query();
+        $query = $this->query()->with('invitedBy');
         $query->getQuery()->where('is_banned', true)->orderBy('name')->orderBy('id');
 
         return $query->get();

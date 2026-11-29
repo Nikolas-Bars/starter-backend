@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Tests\Feature;
 
+use App\Modules\Invite\Models\InviteLink;
 use App\Modules\User\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -20,6 +21,7 @@ final class RegisterControllerTest extends TestCase
             'email'                 => 'Ivan@Example.com',
             'password'              => 'Password123',
             'password_confirmation' => 'Password123',
+            'invite_code'           => $this->inviteCode(),
         ]);
 
         $response->assertCreated()
@@ -46,6 +48,7 @@ final class RegisterControllerTest extends TestCase
                 'email'                 => 'lan@example.com',
                 'password'              => 'Password123',
                 'password_confirmation' => 'Password123',
+                'invite_code'           => $this->inviteCode(),
             ])
             ->assertCreated()
             ->assertJsonPath('message', 'Đăng ký thành công.')
@@ -60,6 +63,7 @@ final class RegisterControllerTest extends TestCase
             'email'                 => 'ivan@example.com',
             'password'              => 'Password123',
             'password_confirmation' => 'Password123',
+            'invite_code'           => $this->inviteCode(),
         ])->json('data.access_token');
 
         $this->withToken((string)$token)
@@ -78,6 +82,7 @@ final class RegisterControllerTest extends TestCase
             'email'                 => 'TAKEN@example.com',
             'password'              => 'Password123',
             'password_confirmation' => 'Password123',
+            'invite_code'           => $this->inviteCode(),
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'Такое значение поля «email» уже занято.');
@@ -91,6 +96,7 @@ final class RegisterControllerTest extends TestCase
             'email'                 => 'weak@example.com',
             'password'              => 'password',
             'password_confirmation' => 'password',
+            'invite_code'           => $this->inviteCode(),
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['password']);
@@ -104,6 +110,7 @@ final class RegisterControllerTest extends TestCase
             'email'                 => 'mismatch@example.com',
             'password'              => 'Password123',
             'password_confirmation' => 'Password124',
+            'invite_code'           => $this->inviteCode(),
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['password']);
@@ -126,6 +133,7 @@ final class RegisterControllerTest extends TestCase
                 'email'                 => 'nick@example.com',
                 'password'              => 'Password123',
                 'password_confirmation' => 'Password123',
+                'invite_code'           => $this->inviteCode(),
             ])
                 ->assertUnprocessable()
                 ->assertJsonPath('errors.username.0', 'Ник: латинские буквы, цифры и _, от 3 до 32 символов.');
@@ -142,8 +150,61 @@ final class RegisterControllerTest extends TestCase
             'email'                 => 'other@example.com',
             'password'              => 'Password123',
             'password_confirmation' => 'Password123',
+            'invite_code'           => $this->inviteCode(),
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['username']);
+    }
+
+    public function testRequiresValidInviteAndRemembersInviter(): void
+    {
+        $payload = [
+            'name'                  => 'Мама',
+            'username'              => 'mama',
+            'email'                 => 'mama@example.com',
+            'password'              => 'Password123',
+            'password_confirmation' => 'Password123',
+        ];
+
+        $this->postJson(self::URL, $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('invite_code');
+
+        $this->postJson(self::URL, [...$payload, 'invite_code' => 'nope'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Приглашение недействительно. Попросите новую ссылку.')
+            ->assertJsonValidationErrors('invite_code');
+
+        $link = InviteLink::factory()->create();
+
+        $this->postJson(self::URL, [...$payload, 'invite_code' => $link->code])->assertCreated();
+
+        $user = User::query()->where('email', 'mama@example.com')->firstOrFail();
+        self::assertSame($link->user_id, $user->invited_by_id);
+    }
+
+    public function testInviteOfBannedUserDoesNotWork(): void
+    {
+        $link = InviteLink::factory()->create();
+        $link->owner->forceFill(['is_banned' => true])->save();
+
+        $this->postJson(self::URL, [
+            'name'                  => 'Чужой',
+            'username'              => 'stranger',
+            'email'                 => 'stranger@example.com',
+            'password'              => 'Password123',
+            'password_confirmation' => 'Password123',
+            'invite_code'           => $link->code,
+        ])->assertUnprocessable()->assertJsonValidationErrors('invite_code');
+
+        self::assertFalse(User::query()->where('email', 'stranger@example.com')->exists());
+    }
+
+    /**
+     * Регистрация только по приглашению: действующий код чужой ссылки
+     */
+    private function inviteCode(): string
+    {
+        return InviteLink::factory()->create()->code;
     }
 }

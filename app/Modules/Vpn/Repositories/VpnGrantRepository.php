@@ -47,6 +47,6 @@ final class VpnGrantRepository extends BaseRepository
      */
     public function listWithUsers(): Collection
     {
-        return $this->query()->with('user')->oldest()->get();
+        return $this->query()->with('user.invitedBy')->oldest()->get();
     }
 }

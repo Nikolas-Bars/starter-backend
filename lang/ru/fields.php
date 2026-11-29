@@ -10,6 +10,7 @@ return [
         'email'       => 'email',
         'password'    => 'пароль',
         'device_name' => 'название устройства',
+        'invite_code' => 'приглашение',
     ],
     'login' => [
         'email'       => 'email',
@@ -18,6 +19,10 @@ return [
     ],
     'user_list' => [
         'search' => 'поиск',
+    ],
+    'password_change' => [
+        'current_password' => 'текущий пароль',
+        'password'         => 'новый пароль',
     ],
     'profile' => [
         'name'     => 'имя',

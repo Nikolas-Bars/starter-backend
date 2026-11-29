@@ -14,7 +14,7 @@ use Illuminate\Validation\Rules\Password;
  * @OA\Schema(
  *     schema="RegisterRequest",
  *     type="object",
- *     required={"name", "username", "email", "password", "password_confirmation"},
+ *     required={"name", "username", "email", "password", "password_confirmation", "invite_code"},
  *     @OA\Property(property="name", type="string", maxLength=255, example="Иван Петров"),
  *     @OA\Property(
  *         property="username",
@@ -24,6 +24,7 @@ use Illuminate\Validation\Rules\Password;
  *         description="Ник для поиска: латиница, цифры и _, от 3 до 32 символов. Регистр и ведущий @ не важны"
  *     ),
  *     @OA\Property(property="email", type="string", format="email", maxLength=255, example="new-user@example.com"),
+ *     @OA\Property(property="invite_code", type="string", maxLength=64, example="aB3dE5fG7hJ9", description="Код из ссылки-приглашения {сайт}/invite/{code}: регистрация только по приглашению"),
  *     @OA\Property(property="password", type="string", format="password", minLength=8, example="Password123"),
  *     @OA\Property(property="password_confirmation", type="string", format="password", example="Password123"),
  *     @OA\Property(property="device_name", type="string", maxLength=255, nullable=true, example="web")
@@ -42,6 +43,7 @@ final class RegisterRequest extends FormRequest
             'email'       => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
             'password'    => ['required', 'string', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()],
             'device_name' => ['nullable', 'string', 'max:255'],
+            'invite_code' => ['required', 'string', 'max:64'],
         ];
     }
 
@@ -60,6 +62,7 @@ final class RegisterRequest extends FormRequest
             username: $this->string('username')->toString(),
             email: $this->string('email')->toString(),
             password: $this->string('password')->toString(),
+            invite_code: $this->string('invite_code')->trim()->toString(),
         );
     }
 

@@ -16,10 +16,10 @@ final class RevokeUserTokensTask extends BaseTask
     }
 
     /**
-     * Выход на всех устройствах (вместе с токенами уходят и push-устройства)
+     * Выход на всех устройствах, кроме $exceptTokenId (вместе с токенами уходят и push-устройства)
      */
-    public function run(User $user): void
+    public function run(User $user, ?int $exceptTokenId = null): void
     {
-        $this->repository->deleteTokens($user);
+        $this->repository->deleteTokens($user, $exceptTokenId);
     }
 }
