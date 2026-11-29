@@ -81,6 +81,30 @@ final class ListChatsControllerTest extends TestCase
             ->assertJsonPath('data.items.0.id', $withIvan->id);
     }
 
+    public function testFolderShowsEmptyChatPutThereButCommonListDoesNot(): void
+    {
+        $me       = $this->actingAsUser();
+        $ivan     = User::factory()->create();
+        $vova     = User::factory()->create();
+        $withIvan = Chat::factory()->between($me, $ivan)->create();
+        ChatMessage::factory()->inChat($withIvan, $ivan)->create();
+        // Чат открыли из поиска и сразу положили в папку — сообщений в нём ещё нет
+        $empty  = Chat::factory()->between($me, $vova)->create();
+        $folder = ChatFolder::factory()->ownedBy($me)->withChats($withIvan, $empty)->create();
+
+        $this->getJson('/api/chats?folder_id=' . $folder->id)
+            ->assertOk()
+            ->assertJsonCount(2, 'data.items')
+            ->assertJsonPath('data.items.0.id', $withIvan->id)
+            ->assertJsonPath('data.items.1.id', $empty->id)
+            ->assertJsonPath('data.items.1.last_message', null);
+
+        $this->getJson('/api/chats')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $withIvan->id);
+    }
+
     public function testRejectsOtherPeopleFolder(): void
     {
         $this->actingAsUser();
