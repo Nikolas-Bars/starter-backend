@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Vpn\Http\Controllers;
 
 use App\Http\Controllers\BaseController;
-use App\Modules\User\Http\Resources\UserResource;
+use App\Modules\User\Http\Resources\AdminUserResource;
 use App\Modules\Vpn\Actions\SetVpnAccessAction;
 use App\Services\ApiResponder;
 use App\Services\Translator;
@@ -28,7 +28,7 @@ use Spatie\RouteAttributes\Attributes\WhereNumber;
  *             type="object",
  *             @OA\Property(property="status", type="string", example="success"),
  *             @OA\Property(property="message", type="string", example="VPN выдан."),
- *             @OA\Property(property="data", ref="#/components/schemas/UserResource"),
+ *             @OA\Property(property="data", ref="#/components/schemas/AdminUserResource"),
  *             @OA\Property(property="errors", type="object", example={})
  *         )
  *     ),
@@ -46,6 +46,6 @@ final class GrantVpnAccessController extends BaseController
     {
         ['user' => $user] = $action->run((string)$userId, allowed: true);
 
-        return ApiResponder::ok(UserResource::make($user), Translator::get('messages.vpn.access_granted'));
+        return ApiResponder::ok(AdminUserResource::make($user), Translator::get('messages.vpn.access_granted'));
     }
 }

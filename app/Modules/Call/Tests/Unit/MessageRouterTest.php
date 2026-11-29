@@ -392,6 +392,21 @@ final class MessageRouterTest extends TestCase
         self::assertSame([], $this->messages($alice));
     }
 
+    public function testDisconnectEventClosesEveryTabOfThatUserOnly(): void
+    {
+        $alice     = $this->connect($this->alice);
+        $bobLaptop = $this->connect($this->bob);
+        $bobPhone  = $this->connect($this->bob);
+
+        $this->app->make(RealtimeBus::class)->publish([$this->bob->id], MessageRouter::DISCONNECT_USER_EVENT, []);
+        $this->router->flushRealtime(10);
+
+        self::assertTrue($bobLaptop->closing);
+        self::assertTrue($bobPhone->closing);
+        self::assertFalse($alice->closing);
+        self::assertSame([], $this->messages($alice));
+    }
+
     public function testGuestAndOwnerSeeOnlyEachOtherOnline(): void
     {
         $alice = $this->connect($this->alice, greet: true);

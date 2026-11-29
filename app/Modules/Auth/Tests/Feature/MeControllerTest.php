@@ -36,6 +36,19 @@ final class MeControllerTest extends TestCase
             ->assertJsonPath('data.items.0.is_root', false);
     }
 
+    public function testTokenStopsWorkingOnceBannedEvenByHandInDatabase(): void
+    {
+        $user  = User::factory()->create();
+        $token = $user->createToken('web')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/auth/me')->assertOk();
+
+        $user->forceFill(['is_banned' => true])->save();
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)->getJson('/api/auth/me')->assertUnauthorized();
+    }
+
     public function testRejectsInvalidToken(): void
     {
         $this->withToken('1|not-a-real-token')

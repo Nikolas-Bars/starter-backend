@@ -10,6 +10,7 @@ use App\Modules\Auth\DTO\LoginDTO;
 use App\Modules\Auth\Exceptions\InvalidCredentialsException;
 use App\Modules\Auth\Tasks\IssueAccessTokenTask;
 use App\Modules\Auth\Tasks\VerifyPasswordTask;
+use App\Modules\User\Exceptions\UserBannedException;
 use App\Modules\User\Tasks\FindUserByEmailTask;
 
 final class LoginAction extends BaseAction
@@ -23,6 +24,7 @@ final class LoginAction extends BaseAction
 
     /**
      * @throws InvalidCredentialsException
+     * @throws UserBannedException         Пароль верный, но администратор заблокировал аккаунт
      */
     public function run(LoginDTO $dto): AuthTokenDTO
     {
@@ -31,6 +33,11 @@ final class LoginAction extends BaseAction
         // Одна ошибка на «нет пользователя» и «неверный пароль» — email не перебрать
         if (!$this->verifyPasswordTask->run($user, $dto->password) || $user === null) {
             throw new InvalidCredentialsException();
+        }
+
+        // Только после проверки пароля: иначе по ответу можно узнать, что такой email есть
+        if ($user->is_banned) {
+            throw new UserBannedException();
         }
 
         return $this->issueAccessTokenTask->run($user, $dto->device_name);

@@ -90,6 +90,20 @@ final class ListUsersControllerTest extends TestCase
             ->assertJsonValidationErrors('search');
     }
 
+    public function testRootAlsoSearchesByEmailAndSeesIt(): void
+    {
+        $this->actingAsUser(User::factory()->root()->create());
+        $ivan = User::factory()->create(['email' => 'ivan@example.com', 'username' => 'vanya']);
+        User::factory()->create(['email' => 'other@example.com', 'username' => null]);
+
+        $this->getJson('/api/users?search=ivan%40exa')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $ivan->id)
+            ->assertJsonPath('data.items.0.email', 'ivan@example.com')
+            ->assertJsonPath('data.items.0.is_banned', false);
+    }
+
     public function testRequiresAuthentication(): void
     {
         $this->getJson('/api/users')->assertUnauthorized();

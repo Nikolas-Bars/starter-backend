@@ -46,6 +46,9 @@ return [
         'guest_forbidden' => 'Not available for guests. Sign up to continue.',
         'avatar_invalid'  => 'Could not read the image. Choose another photo.',
         'root_only'       => 'Only an administrator can do this.',
+        'not_found'       => 'User not found.',
+        'cannot_ban_root' => 'An administrator cannot be banned.',
+        'banned'          => 'This account is banned.',
     ],
 
     'vpn' => [
