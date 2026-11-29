@@ -6,6 +6,7 @@ namespace App\Modules\User\Models;
 
 use App\Modules\User\Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
@@ -13,6 +14,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @property      int         $id
  * @property      int|null    $guest_of_id       Гость по ссылке для звонка: кто его пригласил
+ * @property      int|null    $invited_by_id     По чьей ссылке-приглашению зарегистрировался
  * @property      string      $name              Имя пользователя
  * @property      string|null $username          Ник для поиска (нижний регистр, без @)
  * @property      string|null $avatar_path       Аватарка на диске вложений (JPEG 512×512)
@@ -24,6 +26,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property      string      $password          Хэш пароля (bcrypt)
  * @property-read Carbon|null $created_at
  * @property-read Carbon|null $updated_at
+ * @property-read User|null   $invitedBy
  */
 final class User extends Authenticatable
 {
@@ -37,6 +40,7 @@ final class User extends Authenticatable
      */
     protected $fillable = [
         'guest_of_id',
+        'invited_by_id',
         'name',
         'username',
         'avatar_path',
@@ -61,6 +65,14 @@ final class User extends Authenticatable
         'is_root'   => false,
         'is_banned' => false,
     ];
+
+    /**
+     * @return BelongsTo<self, $this>
+     */
+    public function invitedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'invited_by_id');
+    }
 
     public function isGuest(): bool
     {

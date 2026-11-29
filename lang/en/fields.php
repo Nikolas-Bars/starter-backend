@@ -9,6 +9,7 @@ return [
         'email'       => 'email',
         'password'    => 'password',
         'device_name' => 'device name',
+        'invite_code' => 'invitation',
     ],
     'login' => [
         'email'       => 'email',
@@ -17,6 +18,10 @@ return [
     ],
     'user_list' => [
         'search' => 'search',
+    ],
+    'password_change' => [
+        'current_password' => 'current password',
+        'password'         => 'new password',
     ],
     'profile' => [
         'name'     => 'name',

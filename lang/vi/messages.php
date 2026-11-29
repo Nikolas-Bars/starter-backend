@@ -18,6 +18,12 @@ return [
     'push' => [
         'registered' => 'Đã bật thông báo.',
     ],
+    'invite' => [
+        'link'    => 'Liên kết mời.',
+        'rotated' => 'Đã tạo liên kết mời mới: liên kết cũ không còn dùng được.',
+        'show'    => 'Lời mời.',
+    ],
+
     'call_link' => [
         'own'     => 'Liên kết gọi của bạn.',
         'rotated' => 'Đã tạo liên kết mới: liên kết cũ không còn hoạt động.',
@@ -47,14 +53,16 @@ return [
         'deleted' => 'Đã xóa thư mục.',
     ],
     'user' => [
-        'list'            => 'Danh sách người dùng.',
-        'profile_updated' => 'Đã lưu hồ sơ.',
-        'avatar_updated'  => 'Đã cập nhật ảnh đại diện.',
-        'avatar_deleted'  => 'Đã xóa ảnh đại diện.',
-        'banned'          => 'Đã khóa người dùng.',
-        'unbanned'        => 'Đã mở khóa người dùng.',
-        'banned_list'     => 'Người dùng bị khóa.',
-        'locale_updated'  => 'Đã lưu ngôn ngữ.',
+        'list'             => 'Danh sách người dùng.',
+        'profile_updated'  => 'Đã lưu hồ sơ.',
+        'avatar_updated'   => 'Đã cập nhật ảnh đại diện.',
+        'avatar_deleted'   => 'Đã xóa ảnh đại diện.',
+        'banned'           => 'Đã khóa người dùng.',
+        'unbanned'         => 'Đã mở khóa người dùng.',
+        'banned_list'      => 'Người dùng bị khóa.',
+        'password_reset'   => 'Mật khẩu tạm thời đã sẵn sàng. Hãy gửi cho người dùng.',
+        'password_changed' => 'Đã đổi mật khẩu.',
+        'locale_updated'   => 'Đã lưu ngôn ngữ.',
     ],
     'vpn' => [
         'profiles'       => 'Hồ sơ VPN.',

@@ -18,6 +18,12 @@ return [
     'push' => [
         'registered' => 'Notifications enabled.',
     ],
+    'invite' => [
+        'link'    => 'Invitation link.',
+        'rotated' => 'New invitation link is ready: the old one no longer works.',
+        'show'    => 'Invitation.',
+    ],
+
     'call_link' => [
         'own'     => 'Your call link.',
         'rotated' => 'Link reissued: the old one no longer works.',
@@ -47,14 +53,16 @@ return [
         'deleted' => 'Folder deleted.',
     ],
     'user' => [
-        'list'            => 'User list.',
-        'profile_updated' => 'Profile saved.',
-        'avatar_updated'  => 'Avatar updated.',
-        'avatar_deleted'  => 'Avatar removed.',
-        'banned'          => 'User banned.',
-        'unbanned'        => 'User unbanned.',
-        'banned_list'     => 'Banned users.',
-        'locale_updated'  => 'Language saved.',
+        'list'             => 'User list.',
+        'profile_updated'  => 'Profile saved.',
+        'avatar_updated'   => 'Avatar updated.',
+        'avatar_deleted'   => 'Avatar removed.',
+        'banned'           => 'User banned.',
+        'unbanned'         => 'User unbanned.',
+        'banned_list'      => 'Banned users.',
+        'password_reset'   => 'Temporary password is ready. Pass it on to the user.',
+        'password_changed' => 'Password changed.',
+        'locale_updated'   => 'Language saved.',
     ],
     'vpn' => [
         'profiles'       => 'VPN profiles.',

@@ -81,6 +81,8 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - attachments:/attachments:ro
+      # APK приложения и latest.json (о новой версии): кладёт scripts/publish-apk.sh из starter-mobile
+      - ../../downloads:/downloads:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
