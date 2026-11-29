@@ -118,9 +118,15 @@ final class RegisterControllerTest extends TestCase
 
     public function testRequiresAllFields(): void
     {
+        // Без приглашения — только его ошибка, остальное не проверяется
         $this->postJson(self::URL, [])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Проверьте правильность заполнения полей.')
+            ->assertJsonValidationErrors(['invite_code'])
+            ->assertJsonMissingValidationErrors(['name', 'email']);
+
+        $this->postJson(self::URL, ['invite_code' => $this->inviteCode()])
+            ->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'username', 'email', 'password']);
     }
 
@@ -172,8 +178,7 @@ final class RegisterControllerTest extends TestCase
 
         $this->postJson(self::URL, [...$payload, 'invite_code' => 'nope'])
             ->assertUnprocessable()
-            ->assertJsonPath('message', 'Приглашение недействительно. Попросите новую ссылку.')
-            ->assertJsonValidationErrors('invite_code');
+            ->assertJsonPath('errors.invite_code.0', 'Приглашение недействительно. Попросите новую ссылку.');
 
         $link = InviteLink::factory()->create();
 
@@ -181,6 +186,23 @@ final class RegisterControllerTest extends TestCase
 
         $user = User::query()->where('email', 'mama@example.com')->firstOrFail();
         self::assertSame($link->user_id, $user->invited_by_id);
+    }
+
+    public function testWithoutValidInviteDoesNotRevealTakenEmailOrNickname(): void
+    {
+        User::factory()->create(['email' => 'taken@example.com', 'username' => 'taken']);
+
+        $this->postJson(self::URL, [
+            'name'                  => 'Чужой',
+            'username'              => 'taken',
+            'email'                 => 'taken@example.com',
+            'password'              => 'Password123',
+            'password_confirmation' => 'Password123',
+            'invite_code'           => 'guess',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('invite_code')
+            ->assertJsonMissingValidationErrors(['email', 'username']);
     }
 
     public function testInviteOfBannedUserDoesNotWork(): void

@@ -8,7 +8,10 @@ use App\Modules\Auth\DTO\RegisterDTO;
 use App\Modules\User\Http\Requests\UpdateProfileRequest;
 use App\Services\Translator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @OA\Schema(
@@ -38,12 +41,12 @@ final class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'invite_code' => ['required', 'string', 'max:64', Rule::exists('invite_links', 'code')],
             'name'        => ['required', 'string', 'max:255'],
             'username'    => ['required', 'string', 'regex:' . UpdateProfileRequest::USERNAME_PATTERN, 'unique:users,username'],
             'email'       => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
             'password'    => ['required', 'string', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()],
             'device_name' => ['nullable', 'string', 'max:255'],
-            'invite_code' => ['required', 'string', 'max:64'],
         ];
     }
 
@@ -53,6 +56,14 @@ final class RegisterRequest extends FormRequest
     public function attributes(): array
     {
         return Translator::group('fields.register');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['invite_code.exists' => Translator::get('exceptions.invite.not_found')];
     }
 
     public function toDTO(): RegisterDTO
@@ -71,8 +82,21 @@ final class RegisterRequest extends FormRequest
         return $this->string('device_name', 'web')->toString();
     }
 
+    /**
+     * Сначала — только приглашение: без действующего кода остальные поля не проверяем, иначе по ошибке
+     * «email занят» посторонний узнал бы, кто зарегистрирован. С кодом — все ошибки полей разом.
+     *
+     * @throws ValidationException
+     */
     protected function prepareForValidation(): void
     {
+        Validator::make(
+            $this->only('invite_code'),
+            ['invite_code' => $this->rules()['invite_code']],
+            $this->messages(),
+            $this->attributes(),
+        )->validate();
+
         if (\is_string($this->input('email'))) {
             $this->merge(['email' => \mb_strtolower(\trim($this->input('email')))]);
         }

@@ -6,6 +6,7 @@ namespace App\Modules\User\Actions;
 
 use App\Actions\BaseAction;
 use App\Modules\Auth\Tasks\VerifyPasswordTask;
+use App\Modules\Call\Tasks\DisconnectUserTask;
 use App\Modules\User\Exceptions\WrongCurrentPasswordException;
 use App\Modules\User\Models\User;
 use App\Modules\User\Tasks\RevokeUserTokensTask;
@@ -18,11 +19,12 @@ final class ChangeOwnPasswordAction extends BaseAction
         private readonly VerifyPasswordTask     $verifyPasswordTask,
         private readonly UpdateUserPasswordTask $updateUserPasswordTask,
         private readonly RevokeUserTokensTask   $revokeUserTokensTask,
+        private readonly DisconnectUserTask     $disconnectUserTask,
     ) {
     }
 
     /**
-     * Новый пароль; остальные устройства выходят, текущее остаётся в системе.
+     * Новый пароль; остальные устройства выходят (и их открытые сокеты), текущее остаётся в системе.
      *
      * @throws WrongCurrentPasswordException
      */
@@ -38,5 +40,8 @@ final class ChangeOwnPasswordAction extends BaseAction
             $this->updateUserPasswordTask->run($user, $newPassword);
             $this->revokeUserTokensTask->run($user, exceptTokenId: \is_int($currentTokenId) ? $currentTokenId : null);
         });
+
+        // Открытые сокеты других устройств живут без токена: пусть переподключатся и упрутся в 401
+        $this->disconnectUserTask->run($user->id, reconnect: true);
     }
 }

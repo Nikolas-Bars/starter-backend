@@ -19,7 +19,7 @@ use Spatie\RouteAttributes\Attributes\WhereNumber;
  * @OA\Post(
  *     path="/api/admin/users/{userId}/password",
  *     summary="Сбросить пароль пользователю",
- *     description="Только администратору (users.is_root). Выдаёт временный пароль — он есть только в этом ответе, администратор передаёт его человеку. Пользователь выходит на всех устройствах. Себе — нельзя (для этого смена пароля в профиле).",
+ *     description="Только администратору (users.is_root). Выдаёт временный пароль — он есть только в этом ответе, администратор передаёт его человеку. Пользователь выходит на всех устройствах. Себе и другому администратору — нельзя.",
  *     tags={"Администратор"},
  *     security={{"sanctum": {}}},
  *     @OA\Parameter(name="userId", in="path", required=true, @OA\Schema(type="integer", example=42)),
@@ -40,7 +40,7 @@ use Spatie\RouteAttributes\Attributes\WhereNumber;
  *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
  *     @OA\Response(response=403, ref="#/components/responses/User.RootOnlyException"),
  *     @OA\Response(response=404, ref="#/components/responses/User.UserNotFoundException"),
- *     @OA\Response(response=422, ref="#/components/responses/User.CannotResetOwnPasswordException")
+ *     @OA\Response(response=422, ref="#/components/responses/User.CannotResetRootPasswordException")
  * )
  */
 final class ResetUserPasswordController extends BaseController

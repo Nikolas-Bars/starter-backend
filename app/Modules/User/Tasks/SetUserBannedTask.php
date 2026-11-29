@@ -15,11 +15,8 @@ final class SetUserBannedTask extends BaseTask
     ) {
     }
 
-    /**
-     * @return bool Изменилось ли что-то
-     */
-    public function run(User $user, bool $banned): bool
+    public function run(User $user, bool $banned): void
     {
-        return $this->repository->setBanned($user, $banned);
+        $this->repository->setBanned($user, $banned);
     }
 }

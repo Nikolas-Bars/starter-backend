@@ -35,8 +35,6 @@ final class Server
 
     private const CLOSE_GOING_AWAY = 1001;
 
-    private const CLOSE_UNAUTHORIZED = 4401;
-
     private ?Socket $listener = null;
 
     private bool $running = false;
@@ -266,7 +264,7 @@ final class Server
         $user = $this->authenticateWebSocketAction->run($request->query('ticket') ?? '');
 
         if ($user === null) {
-            $connection->close(self::CLOSE_UNAUTHORIZED, 'Unauthorized');
+            $connection->close(Connection::CLOSE_UNAUTHORIZED, 'Unauthorized');
 
             return false;
         }

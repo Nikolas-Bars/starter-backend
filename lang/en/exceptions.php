@@ -47,14 +47,14 @@ return [
     ],
 
     'user' => [
-        'guest_forbidden'           => 'Not available for guests. Sign up to continue.',
-        'avatar_invalid'            => 'Could not read the image. Choose another photo.',
-        'root_only'                 => 'Only an administrator can do this.',
-        'not_found'                 => 'User not found.',
-        'cannot_ban_root'           => 'An administrator cannot be banned.',
-        'banned'                    => 'This account is banned.',
-        'cannot_reset_own_password' => 'Change your own password in your profile.',
-        'wrong_current_password'    => 'The current password is wrong.',
+        'guest_forbidden'            => 'Not available for guests. Sign up to continue.',
+        'avatar_invalid'             => 'Could not read the image. Choose another photo.',
+        'root_only'                  => 'Only an administrator can do this.',
+        'not_found'                  => 'User not found.',
+        'cannot_ban_root'            => 'An administrator cannot be banned.',
+        'banned'                     => 'This account is banned.',
+        'cannot_reset_root_password' => 'An administrator\'s password cannot be reset: they change it in their profile.',
+        'wrong_current_password'     => 'The current password is wrong.',
     ],
 
     'vpn' => [

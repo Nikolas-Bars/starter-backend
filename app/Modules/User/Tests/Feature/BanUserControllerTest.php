@@ -35,7 +35,7 @@ final class BanUserControllerTest extends TestCase
 
         self::assertSame([[
             'user_ids' => [$user->id],
-            'message'  => ['type' => MessageRouter::DISCONNECT_USER_EVENT, 'data' => []],
+            'message'  => ['type' => MessageRouter::DISCONNECT_USER_EVENT, 'data' => ['reconnect' => false]],
         ]], $this->app->make(RealtimeBus::class)->drain(10));
 
         $this->app['auth']->forgetGuards();

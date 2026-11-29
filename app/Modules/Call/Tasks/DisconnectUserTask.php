@@ -16,11 +16,13 @@ final class DisconnectUserTask extends BaseTask
     }
 
     /**
-     * Сервер сигнализации закроет все открытые сокеты пользователя с кодом 4401 (например, после бана):
-     * клиент не переподключается, а следующий запрос к API получит 401
+     * Сервер сигнализации закроет все открытые сокеты пользователя.
+     * Без $reconnect (бан, сброс пароля) — кодом 4401: клиент не переподключается и выходит.
+     * С $reconnect (смена пароля) — клиенты переподключаются: у кого токен отозван, получат 401 на билет
+     * и выйдут, а устройство, где пароль меняли, останется в сети.
      */
-    public function run(int $userId): void
+    public function run(int $userId, bool $reconnect = false): void
     {
-        $this->realtimeBus->publish([$userId], MessageRouter::DISCONNECT_USER_EVENT, []);
+        $this->realtimeBus->publish([$userId], MessageRouter::DISCONNECT_USER_EVENT, ['reconnect' => $reconnect]);
     }
 }

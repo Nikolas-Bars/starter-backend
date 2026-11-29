@@ -62,11 +62,10 @@ final class MessageRouter
     public const CALL_FINISHED_EVENT = 'server.call_finished';
 
     /**
-     * Закрыть все сокеты пользователя (бан): тот же код, что и при неверном билете — клиент не переподключается
+     * Закрыть все сокеты пользователя. data.reconnect = false (бан, сброс пароля) — код 4401, клиент выходит;
+     * true (смена пароля) — 1012, клиент переподключается, и устройство с отозванным токеном получит 401
      */
     public const DISCONNECT_USER_EVENT = 'server.disconnect_user';
-
-    private const CLOSE_UNAUTHORIZED = 4401;
 
     private const SIGNAL_TYPES = [
         'signal.offer'  => true,
@@ -206,9 +205,13 @@ final class MessageRouter
             }
 
             if ($event['message']['type'] === self::DISCONNECT_USER_EVENT) {
+                $reconnect = ($event['message']['data']['reconnect'] ?? false) === true;
+
                 foreach ($event['user_ids'] as $userId) {
                     foreach ($this->registry->forUser($userId) as $connection) {
-                        $connection->close(self::CLOSE_UNAUTHORIZED, 'Unauthorized');
+                        $reconnect
+                            ? $connection->close(Connection::CLOSE_RECONNECT, 'Reconnect')
+                            : $connection->close(Connection::CLOSE_UNAUTHORIZED, 'Unauthorized');
                     }
                 }
 

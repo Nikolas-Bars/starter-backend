@@ -17,7 +17,7 @@ use Spatie\RouteAttributes\Attributes\Put;
  * @OA\Put(
  *     path="/api/profile/password",
  *     summary="Сменить свой пароль",
- *     description="Нужен текущий пароль. Остальные устройства выходят из аккаунта, это — остаётся. Гостям недоступно.",
+ *     description="Нужен текущий пароль. Остальные устройства выходят из аккаунта (их сокеты переподключаются и получают 401), это — остаётся. Не чаще 5 раз в минуту. Гостям недоступно.",
  *     tags={"Профиль"},
  *     security={{"sanctum": {}}},
  *     @OA\RequestBody(required=true, @OA\JsonContent(ref="#/components/schemas/ChangePasswordRequest")),
@@ -34,12 +34,13 @@ use Spatie\RouteAttributes\Attributes\Put;
  *     ),
  *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
  *     @OA\Response(response=403, ref="#/components/responses/User.GuestNotAllowedException"),
- *     @OA\Response(response=422, ref="#/components/responses/User.WrongCurrentPasswordException")
+ *     @OA\Response(response=422, ref="#/components/responses/User.WrongCurrentPasswordException"),
+ *     @OA\Response(response=429, ref="#/components/responses/TooManyRequests")
  * )
  */
 final class ChangePasswordController extends BaseController
 {
-    #[Put('profile/password', middleware: ['auth:sanctum', 'not_guest'])]
+    #[Put('profile/password', middleware: ['auth:sanctum', 'not_guest', 'throttle:password-change'])]
     public function __invoke(ChangePasswordRequest $request, ChangeOwnPasswordAction $action): JsonResponse
     {
         /** @var User $user */

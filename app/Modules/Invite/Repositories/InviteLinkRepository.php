@@ -30,12 +30,12 @@ final class InviteLinkRepository extends BaseRepository
         return $this->query()->with('owner')->where('code', $code)->first();
     }
 
+    /**
+     * Два одновременных первых запроса не упадут на unique(user_id): второй получит ссылку первого
+     */
     public function store(int $userId, string $code): InviteLink
     {
-        return $this->create([
-            'user_id' => $userId,
-            'code'    => $code,
-        ]);
+        return $this->query()->createOrFirst(['user_id' => $userId], ['code' => $code]);
     }
 
     public function updateCode(InviteLink $link, string $code): InviteLink

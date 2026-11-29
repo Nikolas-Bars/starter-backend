@@ -23,7 +23,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *     @OA\Property(property="email_verified_at", type="string", format="date-time", nullable=true),
  *     @OA\Property(property="created_at", type="string", format="date-time", nullable=true),
  *     @OA\Property(property="is_guest", type="boolean", example=false, description="Гость по ссылке для звонка: email технический, показывать его не нужно"),
- *     @OA\Property(property="is_root", type="boolean", example=false, description="Администратор (раздаёт VPN). Только у текущего пользователя, у остальных всегда false; меняется только в базе")
+ *     @OA\Property(property="is_root", type="boolean", example=false, description="Администратор (VPN, блокировка, сброс паролей). Только у текущего пользователя, у остальных всегда false; меняется только в базе")
  * )
  *
  * @mixin User
