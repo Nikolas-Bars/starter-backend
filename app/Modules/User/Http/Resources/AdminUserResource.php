@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *         @OA\Schema(ref="#/components/schemas/UserResource"),
  *         @OA\Schema(
  *             @OA\Property(property="is_banned", type="boolean", example=false, description="Заблокирован: войти не может, его данные целы"),
- *             @OA\Property(property="invited_by", type="object", nullable=true, description="По чьему приглашению зарегистрировался; null — до приглашений",
+ *             @OA\Property(property="invited_by", type="object", nullable=true, description="По чьему приглашению зарегистрировался. Есть в списках (admin/users, banned, vpn/access, users); в ответах по одному пользователю — null",
  *                 @OA\Property(property="id", type="integer", example=1),
  *                 @OA\Property(property="name", type="string", example="Николай")
  *             )

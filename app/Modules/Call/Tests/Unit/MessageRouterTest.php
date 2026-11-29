@@ -405,6 +405,18 @@ final class MessageRouterTest extends TestCase
         self::assertTrue($bobPhone->closing);
         self::assertFalse($alice->closing);
         self::assertSame([], $this->messages($alice));
+        self::assertStringContainsString(\pack('n', 4401), $bobLaptop->outbound(), 'Бан: 4401 — клиент выходит');
+    }
+
+    public function testPasswordChangeAsksEveryTabToReconnect(): void
+    {
+        $bob = $this->connect($this->bob);
+
+        $this->app->make(RealtimeBus::class)->publish([$this->bob->id], MessageRouter::DISCONNECT_USER_EVENT, ['reconnect' => true]);
+        $this->router->flushRealtime(10);
+
+        self::assertTrue($bob->closing);
+        self::assertStringContainsString(\pack('n', 1012), $bob->outbound(), 'Смена пароля: 1012 — переподключиться');
     }
 
     public function testGuestAndOwnerSeeOnlyEachOtherOnline(): void

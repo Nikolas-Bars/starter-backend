@@ -30,4 +30,13 @@ final class ShowCallLinkControllerTest extends TestCase
             ->assertNotFound()
             ->assertJsonPath('message', 'Ссылка для звонка недействительна. Попросите прислать новую.');
     }
+
+    public function testLinkOfBannedOwnerDoesNotWork(): void
+    {
+        $link = CallLink::factory()->create();
+        $link->owner->forceFill(['is_banned' => true])->save();
+
+        $this->getJson('/api/call-links/' . $link->code)->assertNotFound();
+        $this->postJson('/api/call-links/' . $link->code . '/join', ['name' => 'Гость'])->assertNotFound();
+    }
 }

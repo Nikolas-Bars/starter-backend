@@ -10,7 +10,8 @@ use Illuminate\Support\Str;
 final class GenerateInviteCodeTask extends BaseTask
 {
     /**
-     * 12 символов [A-Za-z0-9] — около 71 бита: ссылку нельзя подобрать перебором.
+     * 12 символов [A-Za-z0-9]. Колонка сравнивает без учёта регистра (utf8mb4_unicode_ci), так что
+     * стойкость — около 62 бит: подобрать перебором всё равно нельзя.
      */
     private const LENGTH = 12;
 

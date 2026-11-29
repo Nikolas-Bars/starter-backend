@@ -31,6 +31,17 @@ final class IssueWebSocketTicketControllerTest extends TestCase
         self::assertNull($authenticate->run(''));
     }
 
+    public function testTicketIssuedBeforeBanDoesNotOpenSocket(): void
+    {
+        $user   = $this->actingAsUser();
+        $ticket = $this->postJson('/api/calls/ws-ticket')->assertCreated()->json('data.ticket');
+        self::assertIsString($ticket);
+
+        $user->forceFill(['is_banned' => true])->save();
+
+        self::assertNull($this->app->make(AuthenticateWebSocketAction::class)->run($ticket));
+    }
+
     public function testAcceptsUserIdThatCacheReturnsAsString(): void
     {
         $user = $this->actingAsUser();

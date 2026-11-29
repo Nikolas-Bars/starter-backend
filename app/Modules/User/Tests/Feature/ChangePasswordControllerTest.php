@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\User\Tests\Feature;
 
+use App\Modules\Call\WebSockets\MessageRouter;
 use App\Modules\User\Database\Factories\UserFactory;
 use App\Modules\User\Models\User;
+use App\Services\RealtimeBus;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -29,6 +31,10 @@ final class ChangePasswordControllerTest extends TestCase
 
         self::assertTrue(Hash::check('BrandNew456', $user->refresh()->password));
         self::assertSame(['web'], $user->tokens()->pluck('name')->all());
+        self::assertSame([[
+            'user_ids' => [$user->id],
+            'message'  => ['type' => MessageRouter::DISCONNECT_USER_EVENT, 'data' => ['reconnect' => true]],
+        ]], $this->app->make(RealtimeBus::class)->drain(10), 'Сокеты других устройств переподключатся и упрутся в 401');
 
         $this->app['auth']->forgetGuards();
         $this->withToken($current)->getJson('/api/auth/me')->assertOk();
@@ -61,6 +67,18 @@ final class ChangePasswordControllerTest extends TestCase
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('password');
+    }
+
+    public function testLimitsAttemptsToGuessCurrentPassword(): void
+    {
+        $this->actingAsUser();
+        $payload = ['current_password' => 'Wrong12345', 'password' => 'BrandNew456', 'password_confirmation' => 'BrandNew456'];
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->putJson(self::URL, $payload)->assertUnprocessable();
+        }
+
+        $this->putJson(self::URL, $payload)->assertTooManyRequests();
     }
 
     public function testIsClosedForGuestsAndAnonymous(): void

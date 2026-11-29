@@ -10,7 +10,7 @@ return new class() extends Migration {
     public function up(): void
     {
         Schema::table('users', static function (Blueprint $table): void {
-            // Администратор (раздаёт VPN). Ставится только руками в базе: ни API, ни команды его не меняют
+            // Администратор (VPN, блокировка, сброс паролей). Ставится только руками в базе: ни API, ни команды его не меняют
             $table->boolean('is_root')->default(false)->after('locale');
         });
     }

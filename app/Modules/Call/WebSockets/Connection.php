@@ -12,6 +12,16 @@ use App\Modules\User\Models\User;
  */
 final class Connection
 {
+    /**
+     * Неверный билет или бан: клиент не переподключается, а выходит из аккаунта
+     */
+    public const CLOSE_UNAUTHORIZED = 4401;
+
+    /**
+     * «Переподключись»: клиент берёт новый билет; с отозванным токеном получит 401 и выйдет
+     */
+    public const CLOSE_RECONNECT = 1012;
+
     public ?User $user = null;
 
     /**

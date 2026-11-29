@@ -25,7 +25,9 @@ final class AuthenticateWebSocketAction extends BaseAction
     public function run(string $ticket): ?User
     {
         $userId = $this->consumeWebSocketTicketTask->run($ticket);
+        $user   = $userId === null ? null : $this->findUserByIdTask->run($userId);
 
-        return $userId === null ? null : $this->findUserByIdTask->run($userId);
+        // Билет живёт полминуты: выданный до бана не должен открыть сокет после него
+        return $user === null || $user->is_banned ? null : $user;
     }
 }

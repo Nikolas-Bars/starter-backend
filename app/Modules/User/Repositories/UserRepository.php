@@ -44,8 +44,13 @@ final class UserRepository extends BaseRepository
      */
     public function paginateExcept(int $exceptId, ?string $search, int $perPage, bool $matchEmail = false): LengthAwarePaginator
     {
-        // invitedBy — для администратора (AdminUserResource), остальным не показывается
-        $query = $this->query()->with('invitedBy')->whereKeyNot($exceptId);
+        $query = $this->query()->whereKeyNot($exceptId);
+
+        if ($matchEmail) {
+            // Администратор видит, кто кого пригласил (AdminUserResource)
+            $query->with('invitedBy');
+        }
+
         $query->getQuery()->whereNull('guest_of_id');
 
         if ($search !== null) {
@@ -103,18 +108,10 @@ final class UserRepository extends BaseRepository
 
     /**
      * Флаг не в $fillable — ставим его только здесь, явно
-     *
-     * @return bool Изменилось ли что-то
      */
-    public function setBanned(User $user, bool $banned): bool
+    public function setBanned(User $user, bool $banned): void
     {
-        if ($user->is_banned === $banned) {
-            return false;
-        }
-
         $user->forceFill(['is_banned' => $banned])->save();
-
-        return true;
     }
 
     /**
