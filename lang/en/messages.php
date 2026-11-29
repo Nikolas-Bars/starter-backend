@@ -51,6 +51,9 @@ return [
         'profile_updated' => 'Profile saved.',
         'avatar_updated'  => 'Avatar updated.',
         'avatar_deleted'  => 'Avatar removed.',
+        'banned'          => 'User banned.',
+        'unbanned'        => 'User unbanned.',
+        'banned_list'     => 'Banned users.',
         'locale_updated'  => 'Language saved.',
     ],
     'vpn' => [

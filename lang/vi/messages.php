@@ -51,6 +51,9 @@ return [
         'profile_updated' => 'Đã lưu hồ sơ.',
         'avatar_updated'  => 'Đã cập nhật ảnh đại diện.',
         'avatar_deleted'  => 'Đã xóa ảnh đại diện.',
+        'banned'          => 'Đã khóa người dùng.',
+        'unbanned'        => 'Đã mở khóa người dùng.',
+        'banned_list'     => 'Người dùng bị khóa.',
         'locale_updated'  => 'Đã lưu ngôn ngữ.',
     ],
     'vpn' => [

@@ -18,6 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property      string|null $avatar_path       Аватарка на диске вложений (JPEG 512×512)
  * @property      string      $locale            Язык интерфейса из app.supported_locales; на него переводятся входящие сообщения
  * @property      bool        $is_root           Администратор: управляет доступом к VPN. Меняется только в базе
+ * @property      bool        $is_banned         Заблокирован: API и сокет ему закрыты, его данные не трогаются
  * @property      string      $email             Email, он же логин
  * @property      Carbon|null $email_verified_at Дата подтверждения email
  * @property      string      $password          Хэш пароля (bcrypt)
@@ -52,12 +53,13 @@ final class User extends Authenticatable
     ];
 
     /**
-     * is_root намеренно не в $fillable: его не выставить ни из запроса, ни массовым присвоением
+     * is_root и is_banned намеренно не в $fillable: их не выставить ни из запроса, ни массовым присвоением
      *
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'is_root' => false,
+        'is_root'   => false,
+        'is_banned' => false,
     ];
 
     public function isGuest(): bool
@@ -97,6 +99,7 @@ final class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
             'is_root'           => 'boolean',
+            'is_banned'         => 'boolean',
         ];
     }
 }

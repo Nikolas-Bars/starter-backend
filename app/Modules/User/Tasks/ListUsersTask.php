@@ -20,8 +20,8 @@ final class ListUsersTask extends BaseTask
     /**
      * @return LengthAwarePaginator<int, User>
      */
-    public function run(int $exceptUserId, ListUsersDTO $dto): LengthAwarePaginator
+    public function run(int $exceptUserId, ListUsersDTO $dto, bool $matchEmail = false): LengthAwarePaginator
     {
-        return $this->repository->paginateExcept($exceptUserId, $dto->search, $dto->per_page);
+        return $this->repository->paginateExcept($exceptUserId, $dto->search, $dto->per_page, $matchEmail);
     }
 }

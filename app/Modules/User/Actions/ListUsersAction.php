@@ -24,6 +24,7 @@ final class ListUsersAction extends BaseAction
      */
     public function run(User $user, ListUsersDTO $dto): LengthAwarePaginator
     {
-        return $this->listUsersTask->run($user->id, $dto);
+        // Администратор ищет ещё и по email
+        return $this->listUsersTask->run($user->id, $dto, matchEmail: $user->isRoot());
     }
 }

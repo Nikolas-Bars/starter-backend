@@ -61,6 +61,13 @@ final class MessageRouter
      */
     public const CALL_FINISHED_EVENT = 'server.call_finished';
 
+    /**
+     * Закрыть все сокеты пользователя (бан): тот же код, что и при неверном билете — клиент не переподключается
+     */
+    public const DISCONNECT_USER_EVENT = 'server.disconnect_user';
+
+    private const CLOSE_UNAUTHORIZED = 4401;
+
     private const SIGNAL_TYPES = [
         'signal.offer'  => true,
         'signal.answer' => true,
@@ -194,6 +201,16 @@ final class MessageRouter
         foreach ($this->realtimeBus->drain($limit) as $event) {
             if ($event['message']['type'] === self::CALL_FINISHED_EVENT) {
                 $this->finishedElsewhere($event['message']['data']['call_id'] ?? null);
+
+                continue;
+            }
+
+            if ($event['message']['type'] === self::DISCONNECT_USER_EVENT) {
+                foreach ($event['user_ids'] as $userId) {
+                    foreach ($this->registry->forUser($userId) as $connection) {
+                        $connection->close(self::CLOSE_UNAUTHORIZED, 'Unauthorized');
+                    }
+                }
 
                 continue;
             }
