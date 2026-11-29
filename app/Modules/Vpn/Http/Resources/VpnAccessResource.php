@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Vpn\Http\Resources;
 
-use App\Modules\User\Http\Resources\UserResource;
+use App\Modules\User\Http\Resources\AdminUserResource;
 use App\Modules\Vpn\Models\VpnGrant;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *     schema="VpnAccessResource",
  *     type="object",
  *     description="Кому выдан VPN (для администратора)",
- *     @OA\Property(property="user", ref="#/components/schemas/UserResource"),
+ *     @OA\Property(property="user", ref="#/components/schemas/AdminUserResource"),
  *     @OA\Property(property="granted_at", type="string", format="date-time", nullable=true, description="Когда выдан")
  * )
  *
@@ -28,7 +28,7 @@ final class VpnAccessResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'user'       => UserResource::make($this->user),
+            'user'       => AdminUserResource::make($this->user),
             'granted_at' => $this->created_at?->toIso8601String(),
         ];
     }

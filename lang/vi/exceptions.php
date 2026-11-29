@@ -46,6 +46,9 @@ return [
         'guest_forbidden' => 'Khách không dùng được chức năng này. Hãy đăng ký để tiếp tục.',
         'avatar_invalid'  => 'Không đọc được ảnh. Hãy chọn ảnh khác.',
         'root_only'       => 'Chỉ quản trị viên mới làm được việc này.',
+        'not_found'       => 'Không tìm thấy người dùng.',
+        'cannot_ban_root' => 'Không thể khóa quản trị viên.',
+        'banned'          => 'Tài khoản đã bị khóa.',
     ],
 
     'vpn' => [

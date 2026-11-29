@@ -73,6 +73,21 @@ final class LoginControllerTest extends TestCase
             ->assertJsonPath('message', 'Invalid email or password.');
     }
 
+    public function testBannedUserCannotSignInButWrongPasswordSaysNothingAboutIt(): void
+    {
+        $user = User::factory()->create(['email' => 'banned@example.com']);
+        $user->forceFill(['is_banned' => true])->save();
+
+        $this->postJson(self::URL, ['email' => 'banned@example.com', 'password' => 'WrongPassword1'])
+            ->assertUnauthorized();
+
+        $this->postJson(self::URL, ['email' => 'banned@example.com', 'password' => UserFactory::DEFAULT_PASSWORD])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Аккаунт заблокирован.');
+
+        self::assertSame(0, $user->tokens()->count());
+    }
+
     public function testRequiresFields(): void
     {
         $this->postJson(self::URL, [])

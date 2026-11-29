@@ -7,6 +7,7 @@ namespace App\Modules\User\Http\Controllers;
 use App\Http\Controllers\BaseController;
 use App\Modules\User\Actions\ListUsersAction;
 use App\Modules\User\Http\Requests\ListUsersRequest;
+use App\Modules\User\Http\Resources\AdminUserResource;
 use App\Modules\User\Http\Resources\UserResource;
 use App\Modules\User\Models\User;
 use App\Services\ApiResponder;
@@ -18,7 +19,7 @@ use Spatie\RouteAttributes\Attributes\Get;
  * @OA\Get(
  *     path="/api/users",
  *     summary="Список пользователей",
- *     description="Все пользователи, кроме текущего и гостей по ссылкам, по алфавиту. По 20 на страницу. Гостям недоступно.",
+ *     description="Все пользователи, кроме текущего и гостей по ссылкам, по алфавиту. По 20 на страницу. Гостям недоступно. Администратору (users.is_root) поиск идёт ещё и по email, а элементы — AdminUserResource (с email).",
  *     tags={"Пользователи"},
  *     security={{"sanctum": {}}},
  *     @OA\Parameter(ref="#/components/parameters/ListUsersRequest.search"),
@@ -33,7 +34,7 @@ use Spatie\RouteAttributes\Attributes\Get;
  *             @OA\Property(
  *                 property="data",
  *                 type="object",
- *                 @OA\Property(property="items", type="array", @OA\Items(ref="#/components/schemas/UserResource")),
+ *                 @OA\Property(property="items", type="array", @OA\Items(ref="#/components/schemas/UserResource"), description="Администратору — AdminUserResource"),
  *                 @OA\Property(property="meta", ref="#/components/schemas/PaginationMeta")
  *             ),
  *             @OA\Property(property="errors", type="object", example={})
@@ -54,7 +55,7 @@ final class ListUsersController extends BaseController
 
         return ApiResponder::paginated(
             $action->run($user, $request->toDTO()),
-            UserResource::class,
+            $user->isRoot() ? AdminUserResource::class : UserResource::class,
             Translator::get('messages.user.list'),
         );
     }

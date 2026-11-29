@@ -24,7 +24,8 @@ final class ListVpnAccessControllerTest extends TestCase
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.user.id', $mama->id)
             ->assertJsonPath('data.0.user.name', 'Мама')
-            ->assertJsonPath('data.0.user.email', null)
+            ->assertJsonPath('data.0.user.email', $mama->email)
+            ->assertJsonPath('data.0.user.is_banned', false)
             ->assertJsonPath('data.1.user.id', $papa->id)
             ->assertJsonStructure(['data' => [['user' => ['id', 'name', 'username', 'avatar_url'], 'granted_at']]]);
     }

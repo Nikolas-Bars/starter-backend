@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Modules\User\Models\User;
 use App\Services\FileUrlSigner;
 use App\Services\MediaProcessor;
 use App\Services\RealtimeBus;
@@ -16,6 +17,8 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -55,6 +58,13 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->registerModuleFactoryResolvers();
         $this->configureTrustedProxies();
+
+        // Заблокированному любой токен недействителен — даже если галочку поставили руками в базе
+        // и сессии остались (бан из API их ещё и удаляет)
+        Sanctum::authenticateAccessTokensUsing(
+            static fn(PersonalAccessToken $token, bool $isValid): bool => $isValid
+                && !($token->tokenable instanceof User && $token->tokenable->is_banned),
+        );
     }
 
     private static function nullableString(mixed $value): ?string

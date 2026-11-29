@@ -8,6 +8,8 @@ use App\Modules\User\DTO\UserStoreDTO;
 use App\Modules\User\Models\User;
 use App\Repositories\BaseRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -35,18 +37,27 @@ final class UserRepository extends BaseRepository
 
     /**
      * Все пользователи, кроме указанного, по имени; поиск — только по вхождению в ник.
-     * По имени и email не ищем: найти человека можно, только зная его ник.
+     * По имени и email не ищем: найти человека можно, только зная его ник. Исключение —
+     * администратор ($matchEmail): он ищет ещё и по части email.
      *
      * @return LengthAwarePaginator<int, User>
      */
-    public function paginateExcept(int $exceptId, ?string $search, int $perPage): LengthAwarePaginator
+    public function paginateExcept(int $exceptId, ?string $search, int $perPage, bool $matchEmail = false): LengthAwarePaginator
     {
         $query = $this->query()->whereKeyNot($exceptId);
         $query->getQuery()->whereNull('guest_of_id');
 
         if ($search !== null) {
-            // Подстрока, а не LIKE: «_» разрешён в нике и должен искаться как есть (ники хранятся в нижнем регистре)
-            $query->getQuery()->whereNotNull('username')->whereRaw('INSTR(username, ?) > 0', [\mb_strtolower($search)]);
+            // Подстрока, а не LIKE: «_» разрешён в нике и должен искаться как есть (ники и email хранятся в нижнем регистре)
+            $needle = \mb_strtolower($search);
+
+            $query->getQuery()->where(static function (Builder $where) use ($needle, $matchEmail): void {
+                $where->whereNotNull('username')->whereRaw('INSTR(username, ?) > 0', [$needle]);
+
+                if ($matchEmail) {
+                    $where->orWhereRaw('INSTR(LOWER(email), ?) > 0', [$needle]);
+                }
+            });
         }
 
         $query->getQuery()->orderBy('name')->orderBy('id');
@@ -86,6 +97,66 @@ final class UserRepository extends BaseRepository
     public function updateAvatar(User $user, ?string $path): void
     {
         $user->update(['avatar_path' => $path]);
+    }
+
+    /**
+     * Флаг не в $fillable — ставим его только здесь, явно
+     *
+     * @return bool Изменилось ли что-то
+     */
+    public function setBanned(User $user, bool $banned): bool
+    {
+        if ($user->is_banned === $banned) {
+            return false;
+        }
+
+        $user->forceFill(['is_banned' => $banned])->save();
+
+        return true;
+    }
+
+    /**
+     * Выход на всех устройствах; push-устройства уходят каскадом вместе с токенами
+     */
+    public function deleteTokens(User $user): void
+    {
+        $user->tokens()->getQuery()->delete();
+    }
+
+    /**
+     * Поиск для администратора: все, кроме гостей по ссылке, включая его самого; по части ника, email или имени
+     *
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function paginateForAdmin(?string $search, int $perPage): LengthAwarePaginator
+    {
+        $query = $this->query();
+        $query->getQuery()->whereNull('guest_of_id');
+
+        if ($search !== null) {
+            $needle = \mb_strtolower($search);
+
+            $query->getQuery()->where(static function (Builder $where) use ($needle): void {
+                $where->whereRaw('INSTR(COALESCE(username, \'\'), ?) > 0', [$needle])
+                    ->orWhereRaw('INSTR(LOWER(email), ?) > 0', [$needle])
+                    ->orWhereRaw('INSTR(LOWER(name), ?) > 0', [$needle]);
+            });
+        }
+
+        $query->getQuery()->orderBy('name')->orderBy('id');
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public function listBanned(): Collection
+    {
+        $query = $this->query();
+        $query->getQuery()->where('is_banned', true)->orderBy('name')->orderBy('id');
+
+        return $query->get();
     }
 
     /**

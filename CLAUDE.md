@@ -111,7 +111,14 @@ the app hides VPN; guests never). Profiles only via artisan `vpn:profiles`, `vpn
 administrator, `GET vpn/access`, `PUT|DELETE vpn/access/{userId}` (middleware `root`, the web page «Доступ к VPN»).
 Administrator = `users.is_root` (boolean, `User::isRoot()`, never a guest): deliberately not fillable, no API,
 request or command sets it — only a manual `UPDATE users SET is_root = 1` in the database. `UserResource` shows
-`is_root` only to the user themselves (`withEmail()`), false for everyone else. `ValidateVpnUriTask` checks only
+`is_root` only to the user themselves (`withEmail()`), false for everyone else. Administrator responses use
+`AdminUserResource` (email for everyone + `is_banned`) — never put it into RealtimeBus events. Root's `GET users`
+also matches email; `GET admin/users?search=` (root) finds anyone but guests, root included, by nick, email or name.
+Ban: `users.is_banned` (not fillable). `PUT|DELETE admin/users/{userId}/ban`, `GET admin/users/banned` (root;
+root accounts and yourself can't be banned). Banning deletes the user's Sanctum tokens (push devices cascade) and
+publishes `server.disconnect_user` — `MessageRouter` closes their sockets with 4401. Chats, messages, files and the
+VPN grant stay. `Sanctum::authenticateAccessTokensUsing` (AppServiceProvider) rejects any token of a banned user,
+so a flag set by hand in the DB works too; `LoginAction` answers 403 `UserBannedException` after a correct password. `ValidateVpnUriTask` checks only
 the shape (scheme, host, port, key; JSON — `protocol` per outbound); the core validates the rest. The VPN server
 itself (`/opt/vpn`, container `vpn-xray`) is managed by `deploy/vpn.py` (list/add/set/remove/link) — see
 `deploy/README.md` «VPN в приложении».
