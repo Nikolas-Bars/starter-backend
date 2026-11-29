@@ -27,6 +27,10 @@ return [
         'not_found' => 'Liên kết cuộc gọi không còn hiệu lực. Hãy nhờ gửi liên kết mới.',
     ],
 
+    'invite' => [
+        'not_found' => 'Lời mời không hợp lệ. Hãy xin liên kết mới.',
+    ],
+
     'chat' => [
         'not_found'            => 'Không tìm thấy cuộc trò chuyện.',
         'invalid_peer'         => 'Không thể nhắn tin cho người dùng này.',
@@ -43,12 +47,14 @@ return [
     ],
 
     'user' => [
-        'guest_forbidden' => 'Khách không dùng được chức năng này. Hãy đăng ký để tiếp tục.',
-        'avatar_invalid'  => 'Không đọc được ảnh. Hãy chọn ảnh khác.',
-        'root_only'       => 'Chỉ quản trị viên mới làm được việc này.',
-        'not_found'       => 'Không tìm thấy người dùng.',
-        'cannot_ban_root' => 'Không thể khóa quản trị viên.',
-        'banned'          => 'Tài khoản đã bị khóa.',
+        'guest_forbidden'           => 'Khách không dùng được chức năng này. Hãy đăng ký để tiếp tục.',
+        'avatar_invalid'            => 'Không đọc được ảnh. Hãy chọn ảnh khác.',
+        'root_only'                 => 'Chỉ quản trị viên mới làm được việc này.',
+        'not_found'                 => 'Không tìm thấy người dùng.',
+        'cannot_ban_root'           => 'Không thể khóa quản trị viên.',
+        'banned'                    => 'Tài khoản đã bị khóa.',
+        'cannot_reset_own_password' => 'Hãy đổi mật khẩu của bạn trong hồ sơ.',
+        'wrong_current_password'    => 'Mật khẩu hiện tại không đúng.',
     ],
 
     'vpn' => [

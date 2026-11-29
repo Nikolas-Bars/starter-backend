@@ -30,6 +30,16 @@ app/Modules/{ModuleName}/
 ```
 
 Modules: User (model, factory, seeder, repository, user list), Auth (register, login, logout, me), Vpn,
+Invite (registration is invite-only: every non-guest user has one reusable link `invite_links` —
+`GET invite-link` creates it lazily, `POST invite-link/rotate` kills the old code, public
+`GET invites/{code}` (`throttle:invite-show`) returns the inviter's name; `POST auth/register` requires
+`invite_code`, 422 `InvalidInviteCodeException` on the field when the code is unknown or its owner is banned
+or a guest; the new user gets `users.invited_by_id`, shown to the admin as `invited_by`). Passwords:
+`PUT profile/password {current_password, password}` (other tokens revoked, this one kept); the admin's
+`POST admin/users/{userId}/password` returns a one-time readable temporary password (`Kx7m-Pq4t-9vWz`,
+`GenerateTemporaryPasswordTask`), signs the user out everywhere, never for yourself. The Android APK and
+`latest.json` are served by Caddy from `/opt/starter/downloads` at `/downloads/` (published by
+`starter-mobile/scripts/publish-apk.sh`; the app offers the update from `latest.json`).
 Call (1-on-1 video calls: call history, ICE servers, own WebSocket signaling server in `Call/WebSockets/`,
 started by `php artisan call:ws-serve` under supervisor; restart it after code changes with `make ws-restart`).
 Media goes peer-to-peer over WebRTC; the server only relays JSON signaling messages and records call statuses.

@@ -13,6 +13,7 @@ final class RegisterDTO extends Data
         public string $username,
         public string $email,
         public string $password,
+        public string $invite_code,
     ) {
     }
 }

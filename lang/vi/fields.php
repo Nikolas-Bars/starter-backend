@@ -10,6 +10,7 @@ return [
         'email'       => 'email',
         'password'    => 'mật khẩu',
         'device_name' => 'tên thiết bị',
+        'invite_code' => 'lời mời',
     ],
     'login' => [
         'email'       => 'email',
@@ -18,6 +19,10 @@ return [
     ],
     'user_list' => [
         'search' => 'tìm kiếm',
+    ],
+    'password_change' => [
+        'current_password' => 'mật khẩu hiện tại',
+        'password'         => 'mật khẩu mới',
     ],
     'profile' => [
         'name'     => 'tên',

@@ -16,7 +16,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *     allOf={
  *         @OA\Schema(ref="#/components/schemas/UserResource"),
  *         @OA\Schema(
- *             @OA\Property(property="is_banned", type="boolean", example=false, description="Заблокирован: войти не может, его данные целы")
+ *             @OA\Property(property="is_banned", type="boolean", example=false, description="Заблокирован: войти не может, его данные целы"),
+ *             @OA\Property(property="invited_by", type="object", nullable=true, description="По чьему приглашению зарегистрировался; null — до приглашений",
+ *                 @OA\Property(property="id", type="integer", example=1),
+ *                 @OA\Property(property="name", type="string", example="Николай")
+ *             )
  *         )
  *     }
  * )
@@ -35,9 +39,14 @@ final class AdminUserResource extends JsonResource
         /** @var User $user */
         $user = $this->resource;
 
+        // invitedBy грузят списки администратора; без связи не делаем лишний запрос на каждого
+
         return [
             ...UserResource::make($user)->withEmail()->toArray($request),
-            'is_banned' => $user->is_banned,
+            'is_banned'  => $user->is_banned,
+            'invited_by' => $user->relationLoaded('invitedBy') && $user->invitedBy !== null
+                ? ['id' => $user->invitedBy->id, 'name' => $user->invitedBy->name]
+                : null,
         ];
     }
 }
