@@ -50,7 +50,7 @@ final class ChatRepository extends BaseRepository
 
     /**
      * Чаты пользователя, где уже есть переписка, — сверху тот, где писали последним.
-     * С $folderId — только чаты этой папки.
+     * С $folderId — только чаты этой папки, и пустые тоже: человек сам положил чат в папку и ждёт его там увидеть.
      *
      * @return LengthAwarePaginator<int, Chat>
      */
@@ -64,7 +64,12 @@ final class ChatRepository extends BaseRepository
             });
         }
 
-        $query->getQuery()->whereNotNull('chats.last_message_id')->orderByDesc('chats.last_message_id');
+        if ($folderId === null) {
+            $query->getQuery()->whereNotNull('chats.last_message_id');
+        }
+
+        // Пустые (NULL) — в конце: сначала те, где писали
+        $query->getQuery()->orderByDesc('chats.last_message_id')->orderByDesc('chats.id');
 
         return $query->paginate($perPage);
     }
