@@ -17,6 +17,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property      string|null $username          Ник для поиска (нижний регистр, без @)
  * @property      string|null $avatar_path       Аватарка на диске вложений (JPEG 512×512)
  * @property      string      $locale            Язык интерфейса из app.supported_locales; на него переводятся входящие сообщения
+ * @property      bool        $is_root           Администратор: управляет доступом к VPN. Меняется только в базе
  * @property      string      $email             Email, он же логин
  * @property      Carbon|null $email_verified_at Дата подтверждения email
  * @property      string      $password          Хэш пароля (bcrypt)
@@ -50,9 +51,26 @@ final class User extends Authenticatable
         'password',
     ];
 
+    /**
+     * is_root намеренно не в $fillable: его не выставить ни из запроса, ни массовым присвоением
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_root' => false,
+    ];
+
     public function isGuest(): bool
     {
         return $this->guest_of_id !== null;
+    }
+
+    /**
+     * Администратор. Гость по ссылке им не бывает, даже если в базе по ошибке стоит галочка
+     */
+    public function isRoot(): bool
+    {
+        return $this->is_root && !$this->isGuest();
     }
 
     /**
@@ -78,6 +96,7 @@ final class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'is_root'           => 'boolean',
         ];
     }
 }

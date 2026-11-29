@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Tests\Feature;
 
+use App\Modules\User\Models\User;
 use Tests\TestCase;
 
 final class MeControllerTest extends TestCase
@@ -16,7 +17,23 @@ final class MeControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $user->id)
             ->assertJsonPath('data.email', $user->email)
-            ->assertJsonMissingPath('data.password');
+            ->assertJsonMissingPath('data.password')
+            ->assertJsonPath('data.is_root', false);
+    }
+
+    public function testShowsRootFlagOnlyToTheRootThemselves(): void
+    {
+        $root = User::factory()->root()->withUsername()->create();
+        $this->actingAsUser($root);
+
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.is_root', true);
+
+        $this->actingAsUser();
+
+        $this->getJson('/api/users?search=' . $root->username)
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $root->id)
+            ->assertJsonPath('data.items.0.is_root', false);
     }
 
     public function testRejectsInvalidToken(): void

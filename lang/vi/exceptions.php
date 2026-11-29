@@ -45,9 +45,12 @@ return [
     'user' => [
         'guest_forbidden' => 'Khách không dùng được chức năng này. Hãy đăng ký để tiếp tục.',
         'avatar_invalid'  => 'Không đọc được ảnh. Hãy chọn ảnh khác.',
+        'root_only'       => 'Chỉ quản trị viên mới làm được việc này.',
     ],
 
     'vpn' => [
-        'not_allowed' => 'Bạn không được dùng VPN.',
+        'not_allowed'       => 'Bạn không được dùng VPN.',
+        'user_not_found'    => 'Không tìm thấy người dùng “:user”.',
+        'guest_not_allowed' => 'Không thể cấp VPN cho khách qua liên kết gọi.',
     ],
 ];

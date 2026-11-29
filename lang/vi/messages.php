@@ -54,6 +54,9 @@ return [
         'locale_updated'  => 'Đã lưu ngôn ngữ.',
     ],
     'vpn' => [
-        'profiles' => 'Hồ sơ VPN.',
+        'profiles'       => 'Hồ sơ VPN.',
+        'access'         => 'Quyền dùng VPN.',
+        'access_granted' => 'Đã cấp VPN.',
+        'access_revoked' => 'Đã thu hồi VPN.',
     ],
 ];

@@ -106,8 +106,12 @@ in prod `deploy/secrets/`); no key means push is off and `UserHasPushDevicesTask
 VPN (module Vpn, mobile only): `GET vpn/profiles` returns enabled `vpn_profiles` (`name`, `uri` — a share link
 `vless|vmess|trojan|ss|hysteria2|hy2|socks://` parsed by the core on the phone, or Xray outbounds JSON used as is;
 cast `encrypted`) ordered by `position`, only to users with a `vpn_grants` row (else 403 `VpnNotAllowedException`,
-the app hides VPN; guests never). No admin UI: artisan `vpn:profiles`, `vpn:profile:add|edit|remove` (`secret()`
-or `--stdin`, keys stay out of shell history), `vpn:access {user?} {--revoke}`. `ValidateVpnUriTask` checks only
+the app hides VPN; guests never). Profiles only via artisan `vpn:profiles`, `vpn:profile:add|edit|remove`
+(`secret()` or `--stdin`, keys stay out of shell history). Access: `vpn:access {user?} {--revoke}` or, for an
+administrator, `GET vpn/access`, `PUT|DELETE vpn/access/{userId}` (middleware `root`, the web page «Доступ к VPN»).
+Administrator = `users.is_root` (boolean, `User::isRoot()`, never a guest): deliberately not fillable, no API,
+request or command sets it — only a manual `UPDATE users SET is_root = 1` in the database. `UserResource` shows
+`is_root` only to the user themselves (`withEmail()`), false for everyone else. `ValidateVpnUriTask` checks only
 the shape (scheme, host, port, key; JSON — `protocol` per outbound); the core validates the rest. The VPN server
 itself (`/opt/vpn`, container `vpn-xray`) is managed by `deploy/vpn.py` (list/add/set/remove/link) — see
 `deploy/README.md` «VPN в приложении».

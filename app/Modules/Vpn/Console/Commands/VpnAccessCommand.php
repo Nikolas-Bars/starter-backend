@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Vpn\Console\Commands;
 
+use App\Exceptions\ApiException;
 use App\Modules\Vpn\Actions\ListVpnAccessAction;
 use App\Modules\Vpn\Actions\SetVpnAccessAction;
 use App\Modules\Vpn\Models\VpnGrant;
 use Illuminate\Console\Command;
-use InvalidArgumentException;
 
 final class VpnAccessCommand extends Command
 {
@@ -51,8 +51,8 @@ final class VpnAccessCommand extends Command
 
         try {
             ['user' => $found, 'changed' => $changed] = $setAccess->run($user, allowed: !$revoke);
-        } catch (InvalidArgumentException $exception) {
-            $this->components->error('Не получилось: ' . $exception->getMessage());
+        } catch (ApiException $exception) {
+            $this->components->error('Не получилось: ' . $exception->getErrorMessage());
 
             return self::FAILURE;
         }
