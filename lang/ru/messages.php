@@ -54,6 +54,9 @@ return [
         'locale_updated'  => 'Язык сохранён.',
     ],
     'vpn' => [
-        'profiles' => 'Профили VPN.',
+        'profiles'       => 'Профили VPN.',
+        'access'         => 'Доступ к VPN.',
+        'access_granted' => 'VPN выдан.',
+        'access_revoked' => 'VPN забран.',
     ],
 ];

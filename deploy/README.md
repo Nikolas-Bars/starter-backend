@@ -208,6 +208,14 @@ docker compose exec php php artisan vpn:access mama@example.com --revoke        
 docker compose exec php php artisan vpn:access                                    # у кого есть
 ```
 
+Выдавать и забирать VPN можно и на сайте: администратору в профиле видна ссылка «Доступ к VPN». Администратор —
+галочка `users.is_root`; её меняют только прямо в базе (ни сайт, ни API, ни команды этого не умеют):
+
+```bash
+docker compose exec mariadb sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE" \
+  -e "UPDATE users SET is_root = 1 WHERE id = 128"'   # 0 — снять; SELECT id, name FROM users WHERE is_root — кто сейчас
+```
+
 Ссылки хранятся в базе зашифрованными (`APP_KEY`). Бэкенд проверяет только форму (схема, адрес, порт,
 ключ; у JSON — `protocol` у каждого исходящего); целиком профиль проверяет ядро, когда приложение
 проверяет сервер, — профиль, который ядро не поняло, в приложении отмечается «не отвечает» и пропускается.

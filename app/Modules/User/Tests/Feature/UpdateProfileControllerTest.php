@@ -67,4 +67,15 @@ final class UpdateProfileControllerTest extends TestCase
 
         $this->patchJson('/api/profile', ['name' => 'Иван', 'username' => null])->assertForbidden();
     }
+
+    public function testCannotMakeYourselfRoot(): void
+    {
+        $user = $this->actingAsUser();
+
+        $this->patchJson('/api/profile', ['name' => 'Иван', 'username' => null, 'is_root' => true])
+            ->assertOk()
+            ->assertJsonPath('data.is_root', false);
+
+        self::assertFalse($user->refresh()->is_root);
+    }
 }

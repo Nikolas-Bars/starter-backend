@@ -45,9 +45,12 @@ return [
     'user' => [
         'guest_forbidden' => 'Not available for guests. Sign up to continue.',
         'avatar_invalid'  => 'Could not read the image. Choose another photo.',
+        'root_only'       => 'Only an administrator can do this.',
     ],
 
     'vpn' => [
-        'not_allowed' => 'VPN is not available to you.',
+        'not_allowed'       => 'VPN is not available to you.',
+        'user_not_found'    => 'User “:user” not found.',
+        'guest_not_allowed' => 'A call-link guest cannot get VPN.',
     ],
 ];

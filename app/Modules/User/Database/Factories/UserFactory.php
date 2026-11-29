@@ -47,6 +47,16 @@ final class UserFactory extends Factory
         ]);
     }
 
+    /**
+     * Администратор. В приложении галочку ставят только руками в базе
+     */
+    public function root(): static
+    {
+        return $this->state(fn(): array => [
+            'is_root' => true,
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn(): array => [

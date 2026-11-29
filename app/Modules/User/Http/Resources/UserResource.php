@@ -22,7 +22,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *     @OA\Property(property="email", type="string", format="email", nullable=true, example="ivan@example.com", description="Только у текущего пользователя, у остальных null"),
  *     @OA\Property(property="email_verified_at", type="string", format="date-time", nullable=true),
  *     @OA\Property(property="created_at", type="string", format="date-time", nullable=true),
- *     @OA\Property(property="is_guest", type="boolean", example=false, description="Гость по ссылке для звонка: email технический, показывать его не нужно")
+ *     @OA\Property(property="is_guest", type="boolean", example=false, description="Гость по ссылке для звонка: email технический, показывать его не нужно"),
+ *     @OA\Property(property="is_root", type="boolean", example=false, description="Администратор (раздаёт VPN). Только у текущего пользователя, у остальных всегда false; меняется только в базе")
  * )
  *
  * @mixin User
@@ -32,7 +33,8 @@ final class UserResource extends JsonResource
     private bool $withEmail = false;
 
     /**
-     * Email — личные данные: отдаём его только самому пользователю (вход, профиль)
+     * Email — личные данные: отдаём его только самому пользователю (вход, профиль). Там же — is_root
+     * (то же правило, что User::isRoot())
      */
     public function withEmail(): self
     {
@@ -56,6 +58,7 @@ final class UserResource extends JsonResource
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
             'created_at'        => $this->created_at?->toIso8601String(),
             'is_guest'          => $this->guest_of_id !== null,
+            'is_root'           => $this->withEmail && $this->is_root && $this->guest_of_id === null,
         ];
     }
 }
