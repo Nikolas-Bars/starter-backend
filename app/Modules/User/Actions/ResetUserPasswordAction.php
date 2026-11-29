@@ -6,7 +6,7 @@ namespace App\Modules\User\Actions;
 
 use App\Actions\BaseAction;
 use App\Modules\Call\Tasks\DisconnectUserTask;
-use App\Modules\User\Exceptions\CannotResetOwnPasswordException;
+use App\Modules\User\Exceptions\CannotResetRootPasswordException;
 use App\Modules\User\Exceptions\UserNotFoundException;
 use App\Modules\User\Models\User;
 use App\Modules\User\Tasks\FindUserByIdTask;
@@ -31,7 +31,7 @@ final class ResetUserPasswordAction extends BaseAction
      * Пользователь выходит на всех устройствах и входит уже с ним (потом меняет в профиле).
      *
      * @throws UserNotFoundException           Нет такого или это гость по ссылке
-     * @throws CannotResetOwnPasswordException
+     * @throws CannotResetRootPasswordException
      * @return array{user: User, password: string}
      */
     public function run(User $admin, int $userId): array
@@ -42,8 +42,9 @@ final class ResetUserPasswordAction extends BaseAction
             throw new UserNotFoundException();
         }
 
-        if ($user->id === $admin->id) {
-            throw new CannotResetOwnPasswordException();
+        // Себе и другому администратору — нельзя: иначе один администратор мог бы войти как другой
+        if ($user->id === $admin->id || $user->isRoot()) {
+            throw new CannotResetRootPasswordException();
         }
 
         $password = $this->generateTemporaryPasswordTask->run();

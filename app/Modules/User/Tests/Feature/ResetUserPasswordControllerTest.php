@@ -37,14 +37,18 @@ final class ResetUserPasswordControllerTest extends TestCase
         $this->postJson('/api/auth/login', ['email' => 'daughter@example.com', 'password' => $password])->assertOk();
     }
 
-    public function testCannotResetOwnPasswordOrGuestOrUnknown(): void
+    public function testCannotResetRootsPasswordIncludingOwnOrGuestOrUnknown(): void
     {
-        $root  = $this->actingAsUser(User::factory()->root()->create());
-        $guest = User::factory()->create(['guest_of_id' => $root->id]);
+        $root      = $this->actingAsUser(User::factory()->root()->create());
+        $otherRoot = User::factory()->root()->create();
+        $guest     = User::factory()->create(['guest_of_id' => $root->id]);
 
-        $this->postJson("/api/admin/users/{$root->id}/password")
-            ->assertUnprocessable()
-            ->assertJsonPath('message', 'Свой пароль меняйте в профиле.');
+        foreach ([$root, $otherRoot] as $target) {
+            $this->postJson("/api/admin/users/{$target->id}/password")
+                ->assertUnprocessable()
+                ->assertJsonPath('message', 'Пароль администратора сбросить нельзя: его меняют в профиле.');
+        }
+
         $this->postJson("/api/admin/users/{$guest->id}/password")->assertNotFound();
         $this->postJson('/api/admin/users/999999/password')->assertNotFound();
     }

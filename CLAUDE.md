@@ -52,7 +52,7 @@ User also owns the profile: `PATCH profile` (name + optional unique `username`, 
 registration requires it, same rule); `POST|DELETE profile/avatar` (multipart `avatar`: `MediaProcessor::avatar`
 crops to a 512 px JPEG on the `attachments` disk under `avatars/`; users carry a signed `avatar_url` or null,
 served like attachments — `AuthorizeChatFileAction` lets any signed-in user see an avatar);
-`GET users?search=` matches only a substring of the username (`INSTR`, so `_` is literal; a leading `@` is ignored) — never name or email.
+`GET users?search=` matches only a substring of the username (`INSTR`, so `_` is literal; a leading `@` is ignored) — never name or email (only an admin's search also matches email).
 Chat (messenger, 1-on-1 for now; the schema is ready for groups: `chats` + `chat_members` + `chat_messages`).
 Writes go through REST: `GET chats`, `GET chats/{id}`, `POST chats/direct {user_id}` (find or create),
 `GET chats/{id}/messages?before_id=` (50 per page, oldest first, `has_more`), `POST chats/{id}/messages
@@ -126,9 +126,14 @@ request or command sets it — only a manual `UPDATE users SET is_root = 1` in t
 also matches email; `GET admin/users?search=` (root) finds anyone but guests, root included, by nick, email or name.
 Ban: `users.is_banned` (not fillable). `PUT|DELETE admin/users/{userId}/ban`, `GET admin/users/banned` (root;
 root accounts and yourself can't be banned). Banning deletes the user's Sanctum tokens (push devices cascade) and
-publishes `server.disconnect_user` — `MessageRouter` closes their sockets with 4401. Chats, messages, files and the
-VPN grant stay. `Sanctum::authenticateAccessTokensUsing` (AppServiceProvider) rejects any token of a banned user,
-so a flag set by hand in the DB works too; `LoginAction` answers 403 `UserBannedException` after a correct password. `ValidateVpnUriTask` checks only
+publishes `server.disconnect_user` — `MessageRouter` closes their sockets with 4401 (`data.reconnect = true`, used by
+the password change, closes with 1012 instead: clients reconnect and devices with a revoked token get 401). Chats,
+messages, files and the VPN grant stay. `Sanctum::authenticateAccessTokensUsing` (AppServiceProvider) rejects any token
+of a banned user and `AuthenticateWebSocketAction` refuses their tickets, so a flag set by hand in the DB blocks the API
+too — but leaves open sockets and push devices until they reconnect; ban through the site. Call links of a banned
+user stop working. `LoginAction` answers 403 `UserBannedException` after a correct password. Registration checks the
+invite first (`RegisterRequest::prepareForValidation`): without a valid code no other field is validated, so taken
+emails can't be probed. `ValidateVpnUriTask` checks only
 the shape (scheme, host, port, key; JSON — `protocol` per outbound); the core validates the rest. The VPN server
 itself (`/opt/vpn`, container `vpn-xray`) is managed by `deploy/vpn.py` (list/add/set/remove/link) — see
 `deploy/README.md` «VPN в приложении».

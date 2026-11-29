@@ -47,14 +47,14 @@ return [
     ],
 
     'user' => [
-        'guest_forbidden'           => 'Khách không dùng được chức năng này. Hãy đăng ký để tiếp tục.',
-        'avatar_invalid'            => 'Không đọc được ảnh. Hãy chọn ảnh khác.',
-        'root_only'                 => 'Chỉ quản trị viên mới làm được việc này.',
-        'not_found'                 => 'Không tìm thấy người dùng.',
-        'cannot_ban_root'           => 'Không thể khóa quản trị viên.',
-        'banned'                    => 'Tài khoản đã bị khóa.',
-        'cannot_reset_own_password' => 'Hãy đổi mật khẩu của bạn trong hồ sơ.',
-        'wrong_current_password'    => 'Mật khẩu hiện tại không đúng.',
+        'guest_forbidden'            => 'Khách không dùng được chức năng này. Hãy đăng ký để tiếp tục.',
+        'avatar_invalid'             => 'Không đọc được ảnh. Hãy chọn ảnh khác.',
+        'root_only'                  => 'Chỉ quản trị viên mới làm được việc này.',
+        'not_found'                  => 'Không tìm thấy người dùng.',
+        'cannot_ban_root'            => 'Không thể khóa quản trị viên.',
+        'banned'                     => 'Tài khoản đã bị khóa.',
+        'cannot_reset_root_password' => 'Không thể đặt lại mật khẩu của quản trị viên: họ tự đổi trong hồ sơ.',
+        'wrong_current_password'     => 'Mật khẩu hiện tại không đúng.',
     ],
 
     'vpn' => [

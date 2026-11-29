@@ -21,6 +21,22 @@ final class ShowCallLinkAction extends BaseAction
      */
     public function run(string $code): CallLink
     {
-        return $this->findCallLinkByCodeTask->run($code) ?? throw new CallLinkNotFoundException();
+        return $this->findUsableLink($code);
+    }
+
+    /**
+     * Ссылка заблокированного не работает: ни показать его, ни создать по ней гостя
+     *
+     * @throws CallLinkNotFoundException
+     */
+    private function findUsableLink(string $code): CallLink
+    {
+        $link = $this->findCallLinkByCodeTask->run($code);
+
+        if ($link === null || $link->owner->is_banned) {
+            throw new CallLinkNotFoundException();
+        }
+
+        return $link;
     }
 }
