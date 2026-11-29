@@ -8,9 +8,10 @@ use App\Actions\BaseAction;
 use App\Modules\User\Models\User;
 use App\Modules\User\Tasks\FindUserByEmailTask;
 use App\Modules\User\Tasks\FindUserByIdTask;
+use App\Modules\Vpn\Exceptions\VpnGuestNotAllowedException;
+use App\Modules\Vpn\Exceptions\VpnUserNotFoundException;
 use App\Modules\Vpn\Tasks\GrantVpnAccessTask;
 use App\Modules\Vpn\Tasks\RevokeVpnAccessTask;
-use InvalidArgumentException;
 
 final class SetVpnAccessAction extends BaseAction
 {
@@ -23,10 +24,13 @@ final class SetVpnAccessAction extends BaseAction
     }
 
     /**
+     * Общий для artisan vpn:access и раздела администратора (PUT|DELETE vpn/access/{userId})
+     *
      * @param string $user id или email пользователя
      *
      *
-     * @throws InvalidArgumentException Пользователя нет или это гость по ссылке
+     * @throws VpnUserNotFoundException    Пользователя нет
+     * @throws VpnGuestNotAllowedException Выдают гостю по ссылке
      * @return array{user: User, changed: bool} changed — false, если доступ уже был таким
      */
     public function run(string $user, bool $allowed): array
@@ -36,12 +40,12 @@ final class SetVpnAccessAction extends BaseAction
             : $this->findUserByEmailTask->run($user);
 
         if ($found === null) {
-            throw new InvalidArgumentException("пользователь «{$user}» не найден (нужен id или email)");
+            throw new VpnUserNotFoundException($user);
         }
 
         if ($allowed) {
             if ($found->isGuest()) {
-                throw new InvalidArgumentException('гостю по ссылке для звонка VPN выдать нельзя');
+                throw new VpnGuestNotAllowedException();
             }
 
             return ['user' => $found, 'changed' => $this->grantVpnAccessTask->run($found->id)];

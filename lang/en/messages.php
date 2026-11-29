@@ -54,6 +54,9 @@ return [
         'locale_updated'  => 'Language saved.',
     ],
     'vpn' => [
-        'profiles' => 'VPN profiles.',
+        'profiles'       => 'VPN profiles.',
+        'access'         => 'VPN access.',
+        'access_granted' => 'VPN granted.',
+        'access_revoked' => 'VPN revoked.',
     ],
 ];
