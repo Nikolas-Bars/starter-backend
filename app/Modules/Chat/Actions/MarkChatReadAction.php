@@ -7,12 +7,14 @@ namespace App\Modules\Chat\Actions;
 use App\Actions\BaseAction;
 use App\Modules\Chat\DTO\ChatReadStateDTO;
 use App\Modules\Chat\Exceptions\ChatNotFoundException;
+use App\Modules\Chat\Jobs\SendChatReadPushJob;
 use App\Modules\Chat\Tasks\CountUnreadMessagesTask;
 use App\Modules\Chat\Tasks\FindChatMemberTask;
 use App\Modules\Chat\Tasks\FindChatTask;
 use App\Modules\Chat\Tasks\ListChatMemberIdsTask;
 use App\Modules\Chat\Tasks\PublishChatEventTask;
 use App\Modules\Chat\Tasks\UpdateLastReadMessageTask;
+use App\Modules\Push\Tasks\UserHasPushDevicesTask;
 use App\Modules\User\Models\User;
 
 final class MarkChatReadAction extends BaseAction
@@ -26,6 +28,7 @@ final class MarkChatReadAction extends BaseAction
         private readonly CountUnreadMessagesTask   $countUnreadMessagesTask,
         private readonly ListChatMemberIdsTask     $listChatMemberIdsTask,
         private readonly PublishChatEventTask      $publishChatEventTask,
+        private readonly UserHasPushDevicesTask    $userHasPushDevicesTask,
     ) {
     }
 
@@ -61,6 +64,11 @@ final class MarkChatReadAction extends BaseAction
                 'last_read_message_id' => $state->last_read_message_id,
                 'unread_count'         => $state->unread_count,
             ]);
+
+            // Прочитал здесь — уведомление о чате пропадает и с телефона
+            if ($this->userHasPushDevicesTask->run($user->id)) {
+                dispatch(new SendChatReadPushJob($user->id, $chatId, $state->last_read_message_id));
+            }
         }
 
         return $state;

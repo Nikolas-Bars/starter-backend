@@ -22,6 +22,14 @@ return [
     'push' => [
         'registered' => 'Notifications enabled.',
     ],
+    'chat_push' => [
+        'image'     => '📷 Photo',
+        'video'     => '🎬 Video',
+        'voice'     => '🎤 Voice message',
+        'file'      => '📎 File',
+        'files'     => '📎 Files: :count',
+        'forwarded' => 'Forwarded',
+    ],
     'invite' => [
         'link'    => 'Invitation link.',
         'rotated' => 'New invitation link is ready: the old one no longer works.',

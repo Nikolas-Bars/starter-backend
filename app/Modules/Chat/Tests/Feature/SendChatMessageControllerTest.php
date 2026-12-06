@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Chat\Tests\Feature;
 
 use App\Modules\Chat\Enums\ChatAttachmentStatusEnum;
+use App\Modules\Chat\Jobs\SendChatMessagePushJob;
 use App\Modules\Chat\Models\Chat;
 use App\Modules\Chat\Models\ChatAttachment;
 use App\Modules\Chat\Models\ChatMember;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\User\Models\User;
 use App\Services\RealtimeBus;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -153,6 +155,20 @@ final class SendChatMessageControllerTest extends TestCase
         $this->postJson($url, ['client_id' => Str::uuid()->toString(), 'attachment_ids' => \range(1, 11)])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('attachment_ids');
+    }
+
+    public function testQueuesPushForRecipientsOnce(): void
+    {
+        Queue::fake();
+        $me       = $this->actingAsUser();
+        $chat     = Chat::factory()->between($me, User::factory()->create())->create();
+        $clientId = Str::uuid()->toString();
+
+        $this->postJson('/api/chats/' . $chat->id . '/messages', ['body' => 'Ау', 'client_id' => $clientId])->assertCreated();
+        // Повтор того же client_id — то же сообщение, второго уведомления нет
+        $this->postJson('/api/chats/' . $chat->id . '/messages', ['body' => 'Ау', 'client_id' => $clientId])->assertCreated();
+
+        Queue::assertPushed(SendChatMessagePushJob::class, 1);
     }
 
     private function member(Chat $chat, User $user): ChatMember
