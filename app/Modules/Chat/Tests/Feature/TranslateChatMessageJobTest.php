@@ -260,7 +260,9 @@ final class TranslateChatMessageJobTest extends TestCase
 
         $this->postJson('/api/chats/' . $this->chat->id . '/messages', ['body' => 'Con ổn', 'client_id' => (string)Str::uuid()])->assertCreated();
 
-        Queue::assertNothingPushed();
+        // Перевода нет: в очереди только push о сообщении
+        Queue::assertNotPushed(TranslateChatMessageJob::class);
+        Queue::assertNotPushed(DeliverHeldChatEventJob::class);
     }
 
     /**

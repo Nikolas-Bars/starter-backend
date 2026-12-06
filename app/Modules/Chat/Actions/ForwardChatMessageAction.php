@@ -12,6 +12,7 @@ use App\Modules\Chat\Exceptions\ChatMessageNotForwardableException;
 use App\Modules\Chat\Exceptions\ChatMessageNotFoundException;
 use App\Modules\Chat\Exceptions\ChatNotFoundException;
 use App\Modules\Chat\Exceptions\ChatStorageFullException;
+use App\Modules\Chat\Jobs\SendChatMessagePushJob;
 use App\Modules\Chat\Models\ChatAttachment;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Tasks\AppendChatMessageTask;
@@ -114,6 +115,7 @@ final class ForwardChatMessageAction extends BaseAction
         }
 
         $this->notifyChatMessageTask->run($message, SendChatMessageAction::EVENT);
+        dispatch(new SendChatMessagePushJob($message->id));
 
         return $message;
     }

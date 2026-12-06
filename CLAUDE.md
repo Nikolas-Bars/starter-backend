@@ -154,6 +154,10 @@ production steps below (nothing else on prod). Full commands: `deploy/README.md`
 Never print or echo a link, key or UUID — they travel only through pipes/`secret()`. In multi-command
 `ssh … bash -s <<EOF` scripts add `</dev/null` to every `docker compose exec -T`, otherwise it swallows the rest
 of the script.
+Chat push: a sent or forwarded message queues `SendChatMessagePushJob` → data push `chat.message` (`chat_id`,
+`message_id`, `sender_id`, `sender_name`, `text` ≤300 chars with a file label in the recipient's locale from
+`messages.chat_push`, `sent_at` ms) to every member except the author (TTL `push.chat_ttl`); the app decides
+whether to show it. A moved read mark queues `SendChatReadPushJob` (`chat.read`) to the reader's own phones.
 Calls and push: the app sends `client.state {background}` over the socket. `call.invite` to a callee with no
 foreground connection but with push devices rings anyway and queues `SendCallPushJob` (incoming: `call_id`,
 `caller_name`, `decline_token`, `expires_at`); the WS loop never calls FCM itself. When the app connects it
