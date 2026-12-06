@@ -15,6 +15,10 @@ return [
         'ws_ticket'   => 'Connection ticket issued.',
         'declined'    => 'Call declined.',
     ],
+    'event_log' => [
+        'stored' => 'Log received.',
+        'list'   => 'Event log.',
+    ],
     'push' => [
         'registered' => 'Notifications enabled.',
     ],

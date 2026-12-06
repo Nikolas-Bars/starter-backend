@@ -38,7 +38,7 @@ final class ChangeOwnPasswordAction extends BaseAction
 
         DB::transaction(function () use ($user, $newPassword, $currentTokenId): void {
             $this->updateUserPasswordTask->run($user, $newPassword);
-            $this->revokeUserTokensTask->run($user, exceptTokenId: \is_int($currentTokenId) ? $currentTokenId : null);
+            $this->revokeUserTokensTask->run($user, RevokeUserTokensTask::REASON_PASSWORD_CHANGED, exceptTokenId: \is_int($currentTokenId) ? $currentTokenId : null);
         });
 
         // Открытые сокеты других устройств живут без токена: пусть переподключатся и упрутся в 401
