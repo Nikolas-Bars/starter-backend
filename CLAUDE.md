@@ -165,6 +165,31 @@ sends `call.ended`. The queue worker must run for push (supervisor `queue:work`)
 `chat_messages.client_id` is a native UUID column in MariaDB but plain text in the SQLite tests, so a
 non-UUID value passes the tests and fails in dev.
 
+Sign-in lifetime is sliding: `sanctum.expiration` is always null; every token gets `expires_at` = now +
+`sanctum.idle_expiration` (`AUTH_TOKEN_IDLE_MINUTES`, 30 days) and the `api`-group middleware `ExtendAccessToken`
+(terminate, successful responses only, at most once a day per token) moves it forward via
+`ExtendAccessTokenTask`. Guest tokens (`calls.links.guest_token_ttl`) never slide. `SANCTUM_TOKEN_EXPIRATION` is ignored.
+Event log (module EventLog, `config/event_log.php`): table `event_logs` (`occurred_at` ms, `source` server | socket |
+android | ios | web, `event`, `level` info | warn | error, `user_id`, `device_id`, `token_id`, `app_version`, `ip`,
+`context` JSON; no FKs, kept `EVENT_LOG_RETENTION_DAYS` = 30 days, `event-log:prune` daily). Writers never throw
+(`RecordEventTask`/`RecordEventsTask` report and swallow). The `api` middleware group starts with `LogApiRequest`:
+in `terminate()` (after the response, RoadRunner calls it) every request becomes an `http` event (method, path
+without query, status, ms; `error` text for 4xx/5xx) — `EVENT_LOG_ALL_REQUESTS=false` keeps only 4xx/5xx and slow
+ones. A 401 gets `context.auth.reason` from `DescribeAuthFailureTask`: no_token, malformed_token, token_mismatch,
+token_expired, user_banned, token_revoked (+ `revoked_reason` logout | ban | password_changed | password_reset) or
+token_not_found — it relies on `auth.token_issued` (IssueAccessTokenTask) and `auth.token_revoked`
+(RevokeAccessTokenTask, RevokeUserTokensTask with a `REASON_*`) events, so a deleted or pruned token is still
+explained and attributed to its user. Clients send `X-Device-Id` (random install id), `X-Client-Platform`,
+`X-App-Version` (`App\Services\ClientInfo`) and the socket URL carries `device` and `v`; the WS server writes
+`ws.connected`, `ws.auth_failed`, `ws.closed {by: server|client|network|timeout, code, reason, duration_s}`,
+`ws.server_started|stopped`. Clients buffer their own events and upload them with `POST client-events` (no auth
+needed — a kicked-out device still reports; `throttle:client-events` per IP, ≤500 per batch, `sent_at` corrects
+the client clock, `context.clock_skew_ms`). Root reads it with `GET admin/event-log?user_id=&device_id=&source=
+&problems_only=&hide_requests=&before_id=&limit=` → `{items, has_more, devices}`; with `user_id` the feed also
+includes every event of the user's devices (devices = those seen in their `http` events). Never put message
+texts, passwords or tokens into a context. Caddy also writes a JSON access log (`/data/access-logs/` in the
+`caddy_data` volume, 30 days, without `ticket`/`signature` query params).
+
 Call chain: Controller → Action → Task → Repository. Controllers call exactly one Action; Actions never
 call other Actions (use SubActions); Tasks never call Actions; Repositories are used only from
 Actions/Tasks/Repositories, and only Repositories query the DB. `DB::transaction` belongs in Actions.

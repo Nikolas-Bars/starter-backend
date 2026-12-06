@@ -442,6 +442,8 @@ cd /opt/starter/starter-backend/deploy
 docker compose ps                         # что запущено
 docker compose logs -f php                # логи API и сервера звонков
 docker compose logs -f web                # логи Caddy (в том числе выпуск сертификата)
+docker compose exec web tail -f /data/access-logs/access.log   # каждый запрос, дошедший до Caddy (JSON)
+docker compose exec php php artisan event-log:prune               # журнал событий: удалить старше 30 дней (идёт сам раз в сутки)
 docker compose exec php php artisan tinker
 docker compose up -d php                  # после правки deploy/.env (restart её не перечитывает)
 docker compose restart php                # просто перезапустить API, сервер звонков и очереди

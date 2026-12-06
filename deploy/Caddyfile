@@ -5,11 +5,37 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	# Журнал всех запросов: по нему видно, дошёл ли запрос до сервера вообще (если в журнале
+	# событий приложения запрос упал, а здесь его нет — его оборвали по дороге). Лежит в томе
+	# caddy_data, 30 дней. Не пишем билет сокета, подпись ссылок на файлы, коды приглашений и ссылок
+	# для звонка; Authorization Caddy скрывает сам
+	log {
+		output file /data/access-logs/access.log {
+			roll_size 50MiB
+			roll_keep 20
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri multi_regexp {
+					regexp "([?&](ticket|signature)=)[^&]*" "${1}-"
+					regexp "^/(api/)?(invites|call-links|invite|c)/[^/?]+" "/${1}${2}/{code}"
+				}
+			}
+		}
+	}
+
 	@api {
 		path /api/* /docs /docs/* /up
 		not path /api/files/*
 	}
 	handle @api {
+		# Журнал приложений принимается без входа: тело не больше 1 МБ (пачка из 500 событий меньше)
+		@clientEvents path /api/client-events
+		request_body @clientEvents {
+			max_size 1MB
+		}
 		reverse_proxy php:80
 	}
 

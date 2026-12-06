@@ -44,6 +44,24 @@ final class Connection
      */
     public bool $background = false;
 
+    /**
+     * Для журнала событий: устройство и версия (параметры device и v в адресе сокета), IP клиента
+     */
+    public ?string $deviceId = null;
+
+    public ?string $appVersion = null;
+
+    public ?string $ip = null;
+
+    /**
+     * Кто и как закрыл соединение: server | client | network | timeout — и код закрытия
+     */
+    public ?string $closedBy = null;
+
+    public ?int $closeCode = null;
+
+    public string $closeReason = '';
+
     public float $lastActivityAt;
 
     public float $lastPingAt;
@@ -98,7 +116,10 @@ final class Connection
             $this->queueRaw($this->codec->encodeClose($code, $reason));
         }
 
-        $this->closing = true;
+        $this->closedBy ??= 'server';
+        $this->closeCode ??= $code;
+        $this->closeReason = $this->closeReason !== '' ? $this->closeReason : $reason;
+        $this->closing     = true;
     }
 
     public function outbound(): string

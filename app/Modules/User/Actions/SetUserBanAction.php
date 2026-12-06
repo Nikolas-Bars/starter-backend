@@ -48,7 +48,7 @@ final class SetUserBanAction extends BaseAction
 
             if ($banned) {
                 // И при повторном бане: вдруг флаг ставили руками в базе, а сессии остались
-                $this->revokeUserTokensTask->run($user);
+                $this->revokeUserTokensTask->run($user, RevokeUserTokensTask::REASON_BAN);
             }
         });
 

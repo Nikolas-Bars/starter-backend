@@ -51,7 +51,7 @@ final class ResetUserPasswordAction extends BaseAction
 
         DB::transaction(function () use ($user, $password): void {
             $this->updateUserPasswordTask->run($user, $password);
-            $this->revokeUserTokensTask->run($user);
+            $this->revokeUserTokensTask->run($user, RevokeUserTokensTask::REASON_PASSWORD_RESET);
         });
 
         $this->disconnectUserTask->run($user->id);
