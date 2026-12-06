@@ -129,6 +129,30 @@ final class UserRepository extends BaseRepository
     }
 
     /**
+     * id токенов входа пользователя (кроме $exceptTokenId)
+     *
+     * @return list<int>
+     */
+    public function tokenIds(User $user, ?int $exceptTokenId = null): array
+    {
+        $query = $user->tokens()->getQuery();
+
+        if ($exceptTokenId !== null) {
+            $query->whereKeyNot($exceptTokenId);
+        }
+
+        $ids = [];
+
+        foreach ($query->pluck('id')->all() as $id) {
+            if (\is_numeric($id)) {
+                $ids[] = (int)$id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * @param string $password Открытым текстом — хэширует cast `hashed`
      */
     public function updatePassword(User $user, string $password): void

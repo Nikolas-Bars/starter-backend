@@ -30,6 +30,11 @@ final class AccessTokenRepository extends BaseRepository
         return $user->createToken($name, ['*'], $expiresAt);
     }
 
+    public function extend(PersonalAccessToken $token, Carbon $expiresAt): void
+    {
+        $token->forceFill(['expires_at' => $expiresAt])->save();
+    }
+
     public function revoke(PersonalAccessToken $token): void
     {
         $token->delete();

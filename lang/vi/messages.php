@@ -15,6 +15,10 @@ return [
         'ws_ticket'   => 'Đã cấp vé kết nối.',
         'declined'    => 'Đã từ chối cuộc gọi.',
     ],
+    'event_log' => [
+        'stored' => 'Đã nhận nhật ký.',
+        'list'   => 'Nhật ký sự kiện.',
+    ],
     'push' => [
         'registered' => 'Đã bật thông báo.',
     ],

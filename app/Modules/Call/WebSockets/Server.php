@@ -6,6 +6,9 @@ namespace App\Modules\Call\WebSockets;
 
 use App\Modules\Call\Actions\AuthenticateWebSocketAction;
 use App\Modules\Call\Actions\FinishStaleCallsAction;
+use App\Modules\EventLog\DTO\EventDTO;
+use App\Modules\EventLog\Tasks\RecordEventTask;
+use App\Services\ClientInfo;
 use App\Services\Translator;
 use Closure;
 use Illuminate\Support\Facades\Config;
@@ -65,6 +68,7 @@ final class Server
         private readonly FrameCodec                  $codec,
         private readonly AuthenticateWebSocketAction $authenticateWebSocketAction,
         private readonly FinishStaleCallsAction      $finishStaleCallsAction,
+        private readonly RecordEventTask             $recordEventTask,
     ) {
         $this->log = static function (string $line): void {
         };
@@ -90,10 +94,14 @@ final class Server
         $stale = $this->finishStaleCallsAction->run();
         ($this->log)(\sprintf('Сервер сигнализации слушает ws://%s:%d (закрыто незавершённых звонков: %d)', $host, $port, $stale));
 
+        // В журнале видно перезапуски сервера: все сокеты в этот момент рвутся
+        $this->recordServer('ws.server_started', ['finished_stale_calls' => $stale]);
+
         while ($this->running) {
             $this->tick($listener);
         }
 
+        $this->recordServer('ws.server_stopped', ['connections' => \count($this->registry->all())]);
         $this->shutdown();
         ($this->log)('Сервер сигнализации остановлен');
     }
@@ -205,6 +213,8 @@ final class Server
 
         // select сказал «есть данные», а прочитать нечего — клиент закрыл соединение
         if ($data === false || $data === '') {
+            // '' — клиент закрыл TCP без кадра закрытия; false — сеть оборвалась
+            $connection->closedBy ??= $data === '' ? 'client' : 'network';
             $this->disconnect($connection);
 
             return;
@@ -251,13 +261,18 @@ final class Server
 
         if (!$this->isOriginAllowed($request->header('origin'))) {
             $this->rejectHandshake($connection, 403, 'Origin not allowed');
+            // Например, сборка приложения с другим Origin: сокет не откроется никогда
+            $this->record($connection, 'ws.rejected', EventDTO::LEVEL_WARN, ['status' => 403, 'origin' => \mb_substr($request->header('origin') ?? '', 0, 100)]);
 
             return false;
         }
 
         $connection->inbound = \substr($connection->inbound, $request->length);
         $connection->queueRaw($this->handshake->accept($request));
-        $connection->upgraded = true;
+        $connection->upgraded   = true;
+        $connection->deviceId   = ClientInfo::deviceId($request->query('device'));
+        $connection->appVersion = self::appVersion($request->query('v'));
+        $connection->ip         = self::clientIp($request);
 
         // Рукопожатие завершаем и при неверном билете: так браузер получит код закрытия 4401
         // и поймёт, что переподключаться бессмысленно (ответ 401 на рукопожатие JS не видит)
@@ -265,12 +280,15 @@ final class Server
 
         if ($user === null) {
             $connection->close(Connection::CLOSE_UNAUTHORIZED, 'Unauthorized');
+            // Билет неверный, истёк (живёт полминуты), уже использован или пользователь заблокирован
+            $this->record($connection, 'ws.auth_failed', EventDTO::LEVEL_WARN, ['code' => Connection::CLOSE_UNAUTHORIZED]);
 
             return false;
         }
 
         $this->registry->authenticate($connection, $user);
         $this->router->connected($connection);
+        $this->record($connection, 'ws.connected', EventDTO::LEVEL_INFO, ['connection_id' => $connection->id]);
 
         return true;
     }
@@ -302,6 +320,14 @@ final class Server
             case Frame::PONG:
                 return;
             case Frame::CLOSE:
+                $code = \strlen($frame->payload) >= 2 ? \unpack('n', \substr($frame->payload, 0, 2)) : false;
+                // Если закрывал сервер, клиент лишь отвечает эхом: код и причину сервера не затираем
+                if ($connection->closedBy === null) {
+                    $connection->closedBy    = 'client';
+                    $connection->closeCode   = \is_array($code) && \is_int($code[1] ?? null) ? $code[1] : 1005;
+                    $connection->closeReason = \mb_substr(\substr($frame->payload, 2), 0, 123);
+                }
+
                 $connection->close();
 
                 return;
@@ -334,6 +360,7 @@ final class Server
         $written = @\socket_write($socket, $connection->outbound());
 
         if ($written === false) {
+            $connection->closedBy ??= 'network';
             $this->disconnect($connection);
 
             return;
@@ -357,11 +384,62 @@ final class Server
             \socket_close($socket);
         }
 
+        if ($connection->user !== null) {
+            $this->record($connection, 'ws.closed', $connection->closedBy === 'client' ? EventDTO::LEVEL_INFO : EventDTO::LEVEL_WARN, [
+                'connection_id' => $connection->id,
+                'by'            => $connection->closedBy ?? 'unknown',
+                'code'          => $connection->closeCode,
+                'reason'        => $connection->closeReason !== '' ? $connection->closeReason : null,
+                'duration_s'    => (int)\round(\microtime(true) - $connection->connectedAt),
+            ]);
+        }
+
         try {
             $this->router->disconnect($connection);
         } catch (Throwable $exception) {
             report($exception);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function record(Connection $connection, string $event, string $level, array $context): void
+    {
+        $this->recordEventTask->run(new EventDTO(
+            source: EventDTO::SOURCE_SOCKET,
+            event: $event,
+            level: $level,
+            context: $context,
+            userId: $connection->userId(),
+            deviceId: $connection->deviceId,
+            appVersion: $connection->appVersion,
+            ip: $connection->ip,
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function recordServer(string $event, array $context): void
+    {
+        $this->recordEventTask->run(new EventDTO(source: EventDTO::SOURCE_SOCKET, event: $event, context: $context));
+    }
+
+    private static function appVersion(?string $value): ?string
+    {
+        return $value === null || $value === '' ? null : \mb_substr($value, 0, 32);
+    }
+
+    /**
+     * Сервер стоит за Caddy: адрес клиента — первый в X-Forwarded-For
+     */
+    private static function clientIp(HandshakeRequest $request): ?string
+    {
+        $forwarded = $request->header('x-forwarded-for');
+        $first     = $forwarded === null ? '' : \trim(\explode(',', $forwarded)[0]);
+
+        return $first !== '' && \filter_var($first, FILTER_VALIDATE_IP) !== false ? $first : null;
     }
 
     /**
@@ -392,6 +470,11 @@ final class Server
                 || $idle > $idleTimeout;
 
             if ($isDead) {
+                if ($idle > $idleTimeout) {
+                    // Клиент молчит и на пинги не отвечает: телефон ушёл из сети или уснул
+                    $connection->closedBy ??= 'timeout';
+                }
+
                 $this->disconnect($connection);
             } elseif ($connection->upgraded && $idle > $pingInterval && $now - $connection->lastPingAt > $pingInterval) {
                 $connection->sendFrame(Frame::PING);
