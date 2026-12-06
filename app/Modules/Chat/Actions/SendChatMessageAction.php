@@ -8,6 +8,7 @@ use App\Actions\BaseAction;
 use App\Modules\Chat\DTO\SendChatMessageDTO;
 use App\Modules\Chat\Exceptions\ChatAttachmentNotFoundException;
 use App\Modules\Chat\Exceptions\ChatNotFoundException;
+use App\Modules\Chat\Jobs\SendChatMessagePushJob;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Tasks\AppendChatMessageTask;
 use App\Modules\Chat\Tasks\AttachChatAttachmentsTask;
@@ -78,6 +79,8 @@ final class SendChatMessageAction extends BaseAction
         }
 
         $this->notifyChatMessageTask->run($message, self::EVENT);
+        // Собеседнику, у которого приложение закрыто, — уведомление на телефон
+        dispatch(new SendChatMessagePushJob($message->id));
 
         return $message;
     }

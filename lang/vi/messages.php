@@ -22,6 +22,14 @@ return [
     'push' => [
         'registered' => 'Đã bật thông báo.',
     ],
+    'chat_push' => [
+        'image'     => '📷 Ảnh',
+        'video'     => '🎬 Video',
+        'voice'     => '🎤 Tin nhắn thoại',
+        'file'      => '📎 Tệp',
+        'files'     => '📎 Tệp: :count',
+        'forwarded' => 'Đã chuyển tiếp',
+    ],
     'invite' => [
         'link'    => 'Liên kết mời.',
         'rotated' => 'Đã tạo liên kết mời mới: liên kết cũ không còn dùng được.',
